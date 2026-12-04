@@ -1,0 +1,4 @@
+{
+  "name": "WRLD Systems",
+  "install": "[ ! -f '/agent/repos/DesignSystem/.cursor/install.sh' ] || bash '/agent/repos/DesignSystem/.cursor/install.sh'"
+}
