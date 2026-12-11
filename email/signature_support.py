@@ -1,6 +1,6 @@
 """WRLD.Support team signature for HubSpot Help Desk (team email channel).
 
-    py -3 email/signature_support.py   # writes email/signatures/support/hubspot/*.html + email/dist/signature-support.html
+    py -3 email/signature_support.py   # writes email/signatures/support/hubspot/full.html and compact.html
 
 Built from Ridge's signal-strip-v2 signature without the human-written badge: a team signature is
 shared by every agent, so the badge's per-person claim does not belong on it.
