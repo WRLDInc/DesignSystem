@@ -23,6 +23,8 @@ py -3 email/signature_icons.py  # re-rasterizes assets/email/signature/*.png (ne
 
 Six designs: `signal-strip-v2-body` and `signal-strip-v2-band` (human-written badge in the body or under the logo), plus `split-stack`, `ledger-line`, `signal-strip`, `minimal-mark`. Each renders with `text`, `line` (Lucide) or `tile` (ink) social links; the two badge designs also take a badge icon (`user-pen`, `signature`, `pen-line`, `fingerprint`). Every variant carries the confidentiality statement, WRLD.one, and an accent Directory CTA with `utm_campaign` / `utm_content` (design) / `utm_term` (person). Corners: 3px on small controls, 4px cap. Add a person to `PEOPLE` and rerun. Review page: https://claude.ai/artifact/LBvcbQ2caXfDCmzENVE3GN
 
+**WRLD.Support team signature (HubSpot Help Desk).** `py -3 email/signature_support.py` writes `email/signatures/support/hubspot/full.html` (signal strip v2 without the human-written badge) and `compact.html` (minimal mark). HubSpot team signatures personalize only the agent's name: `{{ agent.fullName }}` (also `{{ agent.firstName }}`, `{{ agent.lastName }}`); title, phone and email tokens do not fill in, so both variants list the team's helpdesk email and phone lines. Paste into Settings > Inbox & Help Desk > Help Desk > channel > Edit > Team signature (source view), and re-insert the name from Insert token if it shows as plain text. Preview and copy page: https://claude.ai/artifact/QGWgWwMos9hX3hVeB1hZpi
+
 The same layouts ship to client mailboxes from `WRLDInc/EmailBrandingWRLD` (`templates/wrld-signatures.mjs`, images on emailsig.wrld.tech). Change both together.
 
 `shots.py` needs Playwright (`py -3 -m pip install playwright && py -3 -m playwright install chromium`).
