@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from build import T, FONT_DISPLAY, FONT_BODY, ADDRESS, BRANDS, PORTAL_NEW_TICKET
-from signature import (INK, MUTED, RULE, ACCENT, esc, a, eyebrow, dot, table, td, tr, gap, logo, mark, card,
+from signature import (INK, MUTED, ACCENT, esc, a, eyebrow, dot, table, td, tr, gap, logo, mark, card,
                        button, properties_row, follow_row, confidentiality, LOGO_WHITE)
 
 AGENT_FULL = "{{ agent.fullName }}"
