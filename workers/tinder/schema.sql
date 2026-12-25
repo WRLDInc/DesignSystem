@@ -27,6 +27,6 @@ CREATE TABLE IF NOT EXISTS votes (
 );
 
 CREATE INDEX IF NOT EXISTS cards_category ON cards (category, active);
--- Imports match an existing card by its link.
-CREATE INDEX IF NOT EXISTS cards_url ON cards (url);
+-- A design is its link: one card per url. Imports rely on this to update a card instead of duplicating it.
+CREATE UNIQUE INDEX IF NOT EXISTS cards_url ON cards (url);
 CREATE INDEX IF NOT EXISTS votes_voter ON votes (voter);

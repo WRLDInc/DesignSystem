@@ -316,12 +316,16 @@ async function taste(env) {
 // POST /cards: how the deck grows. Up to 200 cards a call; a card whose id
 // already exists is updated, so a rerun of the same import is safe.
 //
-// The link is what makes a design itself. A card sent without an id is matched
-// to the card that already has its link, whatever that card's id, name or
-// author, so a re-import updates it and its votes stay with it. Only a link
-// the deck has never seen gets a new id: source, author and name plus a short
-// hash of the link, so two designs never share a generated id (names in other
-// scripts, or long names with the same beginning, would otherwise collide).
+// The link is what makes a design itself, and the database enforces it: url
+// is unique. A card whose link the deck already holds updates that card and
+// keeps its id, whatever id, name or author came with the import, so its votes
+// stay with it. That holds for two imports racing each other too, because the
+// match is made by the insert itself and not by a lookup before it.
+//
+// Only a link the deck has never seen gets a new row. Its id is the one sent,
+// or else source, author and name plus a short hash of the link, so two
+// designs never share a generated id (names in other scripts, or long names
+// with the same beginning, would otherwise collide).
 // ---------------------------------------------------------------------------
 async function addCards(request, env) {
   const refused = await refuseWrite(request, env);
@@ -330,17 +334,6 @@ async function addCards(request, env) {
   if (error) return error;
   if (!Array.isArray(body.cards) || !body.cards.length) return fail(400, 'cards_needed');
   if (body.cards.length > 200) return fail(400, 'too_many', 'Send 200 cards or fewer at a time.');
-
-  // Which of the incoming links does the deck already hold, and under which id?
-  const links = [...new Set(body.cards.map((raw) => httpsUrl(raw?.url)).filter(Boolean))];
-  const known = new Map();
-  for (let i = 0; i < links.length; i += 50) {
-    const part = links.slice(i, i + 50);
-    const found = await env.DB.prepare(`SELECT id, url FROM cards WHERE url IN (${part.map(() => '?').join(', ')}) ORDER BY added_at, id`)
-      .bind(...part)
-      .all();
-    for (const row of found.results) if (!known.has(row.url)) known.set(row.url, row.id);
-  }
 
   const now = new Date().toISOString();
   const statements = [];
@@ -358,14 +351,15 @@ async function addCards(request, env) {
     const author = cleanText(raw.author, 80);
     const id =
       cleanText(raw.id, 200) ||
-      known.get(url) ||
       `${slug(source) || 'manual'}:${slug(author) || 'unknown'}/${[slug(name), await shortHash(url)].filter(Boolean).join('-')}`;
-    known.set(url, known.get(url) || id);   // the same link twice in one call is still one card
     const tags = [...new Set([category, ...(Array.isArray(raw.tags) ? raw.tags.map(slug).filter(Boolean) : [])])].slice(0, 12);
     statements.push(
       env.DB.prepare(
         `INSERT INTO cards (id, source, name, author, url, preview, category, tags, likes, active, added_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, ?10)
+         ON CONFLICT (url) DO UPDATE SET source = excluded.source, name = excluded.name, author = excluded.author,
+           preview = excluded.preview, category = excluded.category, tags = excluded.tags,
+           likes = excluded.likes, active = 1
          ON CONFLICT (id) DO UPDATE SET source = excluded.source, name = excluded.name, author = excluded.author,
            url = excluded.url, preview = excluded.preview, category = excluded.category, tags = excluded.tags,
            likes = excluded.likes, active = 1`

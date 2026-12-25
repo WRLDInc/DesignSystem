@@ -220,6 +220,13 @@ test('new cards can be added, validated and re-imported safely', async () => {
   assert.equal((await env.DB.prepare('SELECT name FROM cards WHERE id = ?1').bind(seeded.id).first()).name, 'Renamed upstream');
   await call('DELETE', '/votes', { pass: PASS, body: { card_id: row.id, voter: 'ridge' } });
 
+  // Two imports of the same new link at the same moment, under different names and ids, still make one card.
+  const racer = (name, id) => call('POST', '/cards', { pass: PASS, body: { cards: [{ ...good, id, name, url: 'https://example.com/race' }] } });
+  const both = await Promise.all([racer('Racer one'), racer('Racer two', 'manual:explicit-id'), racer('Racer three')]);
+  assert.deepEqual(both.map((r) => r.status), [200, 200, 200]);
+  assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE url = 'https://example.com/race'").first()).n, 1);
+  await env.DB.prepare("DELETE FROM cards WHERE url = 'https://example.com/race'").run();
+
   // Names that reduce to the same slug (other scripts, or a long shared beginning) must stay separate cards.
   const long = 'A very long component name that keeps going well past the slug limit';
   const twins = [
