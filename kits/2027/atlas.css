@@ -333,15 +333,18 @@ html:has(.k27.k27){scroll-behavior:auto}
 .k27.k27 .vig.key-in{display:flex;gap:8px;width:auto;padding:16px 16px;background:var(--nk3)}
 .k27.k27 .key-in u{width:8px;height:8px;border-radius:50%!important;background:#fafafa}
 @media(min-width:1080px) and (max-width:1379px){
-.k27.k27 .tab{width:456px;margin-left:0;translate:-50%;transition:width .44s cubic-bezier(.22,1,.36,1)}
-.k27.k27 .notch.open .tab{width:680px}
-.k27.k27 .tab .panel{position:relative;left:50%;width:680px;translate:-50%}
+.k27.k27 .tab{--wide:min(680px,100vw - 520px);width:456px;margin-left:0;translate:-50%;transition:width .44s cubic-bezier(.22,1,.36,1)}
+.k27.k27 .notch.open .tab{width:var(--wide)}
+.k27.k27 .tab .panel{position:relative;left:50%;width:var(--wide);translate:-50%}
 .k27.k27 .notch .ntop{padding:0 10px;white-space:nowrap}
 .k27.k27 .notch .nav-end{gap:10px}
 .k27.k27 .notch .seek+.theme{margin-left:-6px}
 }
 @media(max-width:1240px){
 .k27.k27 .notch .signin{display:none}
+}
+@media(min-width:1080px) and (max-width:1199px){
+.k27.k27 .tab-in{grid-template-columns:168px 1fr}
 }
 @media(max-width:1079px){
 .k27.k27 .tab{display:none}
