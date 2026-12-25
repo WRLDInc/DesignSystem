@@ -1,0 +1,263 @@
+/**
+ * Runs the Worker's fetch handler against a real local D1 (Miniflare, in
+ * memory), so the SQL is exercised and nothing is mocked.
+ *
+ * Run: npm run tinder:test
+ */
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getPlatformProxy } from 'wrangler';
+import worker, { cleanVoter, summarize } from '../src/index.js';
+
+const HERE = join(dirname(fileURLToPath(import.meta.url)), '..');
+const PASS = 'test-only-passcode';
+let proxy;
+let env;
+
+const statements = (file) =>
+  readFileSync(join(HERE, file), 'utf8')
+    .split('\n')
+    .filter((line) => !line.trim().startsWith('--'))
+    .join('\n')
+    .split(/;\s*\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+const call = (method, path, { body, pass, headers } = {}) =>
+  worker.fetch(
+    new Request(`https://wrld.design/tinder/api${path}`, {
+      method,
+      headers: {
+        ...(body ? { 'content-type': 'application/json' } : {}),
+        ...(pass ? { 'x-tinder-passcode': pass } : {}),
+        ...headers,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    }),
+    env
+  );
+const read = async (res) => ({ status: res.status, data: await res.json() });
+
+before(async () => {
+  proxy = await getPlatformProxy({ configPath: join(HERE, 'wrangler.jsonc'), persist: false });
+  // The rate limiter is left out here: it is per Cloudflare location and has its own tests upstream.
+  env = { DB: proxy.env.DB, TINDER_PASSCODE: PASS };
+  await env.DB.batch(statements('schema.sql').map((s) => env.DB.prepare(s)));
+  const seed = statements('seed.sql');
+  for (let i = 0; i < seed.length; i += 50) await env.DB.batch(seed.slice(i, i + 50).map((s) => env.DB.prepare(s)));
+});
+after(async () => {
+  await proxy?.dispose();
+});
+
+test('the seed loads and the deck serves unjudged cards', async () => {
+  const { status, data } = await read(await call('GET', '/deck?voter=ridge&limit=10'));
+  assert.equal(status, 200);
+  assert.equal(data.cards.length, 10);
+  assert.ok(data.total >= 240, `expected the full seed, got ${data.total}`);
+  assert.equal(data.remaining, data.total);
+  const card = data.cards[0];
+  assert.match(card.url, /^https:\/\/21st\.dev\/@/);
+  assert.match(card.preview, /^https:\/\/cdn\.21st\.dev\//);
+  assert.equal(card.tags[0], card.category);
+  assert.ok(data.categories.some((c) => c.category === 'hero'));
+});
+
+test('a category filter only returns that category', async () => {
+  const { data } = await read(await call('GET', '/deck?voter=ridge&category=shader&limit=60'));
+  assert.ok(data.cards.length > 0);
+  assert.ok(data.cards.every((c) => c.category === 'shader'));
+});
+
+test('writes are refused without the passcode, and with the wrong one', async () => {
+  const body = { card_id: '21st:shadcnspace/hero-01', voter: 'ridge', vote: 'yes' };
+  assert.equal((await call('POST', '/votes', { body })).status, 401);
+  assert.equal((await call('POST', '/votes', { body, pass: 'nope' })).status, 401);
+  assert.equal((await call('POST', '/cards', { body: { cards: [] }, pass: 'nope' })).status, 401);
+  assert.equal((await call('POST', '/session', { pass: PASS })).status, 200);
+});
+
+test('with no secret configured every write is refused', async () => {
+  const res = await worker.fetch(
+    new Request('https://wrld.design/tinder/api/session', { method: 'POST', headers: { 'x-tinder-passcode': '' } }),
+    { DB: env.DB }
+  );
+  assert.equal(res.status, 503);
+});
+
+test('a vote is stored, leaves the deck, can be changed and can be undone', async () => {
+  const id = '21st:shadcnspace/hero-01';
+  const yes = await read(await call('POST', '/votes', { pass: PASS, body: { card_id: id, voter: ' Ridge ', vote: 'yes', reasons: ['layout', 'bogus', 'layout'] } }));
+  assert.equal(yes.status, 200);
+  assert.deepEqual(yes.data.reasons, ['layout']);
+
+  const deck = await read(await call('GET', '/deck?voter=ridge&limit=60&category=hero'));
+  assert.ok(!deck.data.cards.some((c) => c.id === id), 'a judged card must not come back');
+  assert.equal(deck.data.remaining, deck.data.total - 1);
+
+  // Another voter still sees it.
+  const other = await read(await call('GET', '/deck?voter=curtis&limit=60&category=hero'));
+  assert.ok(other.data.cards.some((c) => c.id === id));
+
+  const lib = await read(await call('GET', '/library'));
+  assert.equal(lib.data.cards.find((c) => c.id === id).yes, 1);
+
+  await call('POST', '/votes', { pass: PASS, body: { card_id: id, voter: 'ridge', vote: 'no' } });
+  const lib2 = await read(await call('GET', '/library'));
+  assert.ok(!lib2.data.cards.some((c) => c.id === id), 'changing to no takes it out of the library');
+
+  const undo = await read(await call('DELETE', '/votes', { pass: PASS, body: { card_id: id, voter: 'ridge' } }));
+  assert.equal(undo.data.removed, 1);
+  const back = await read(await call('GET', '/deck?voter=ridge&limit=60&category=hero'));
+  assert.equal(back.data.remaining, back.data.total);
+});
+
+test('a seed gives a fixed shuffle that pages through every card exactly once', async () => {
+  const total = (await read(await call('GET', '/deck?limit=1'))).data.total;
+  const walk = async (seed) => {
+    const ids = [];
+    for (let offset = 0; offset < total + 60; offset += 60) {
+      const page = await read(await call('GET', `/deck?limit=60&seed=${seed}&offset=${offset}`));
+      ids.push(...page.data.cards.map((c) => c.id));
+      if (!page.data.cards.length) break;
+    }
+    return ids;
+  };
+  const a = await walk(7919);
+  assert.equal(a.length, total, 'every card is reached');
+  assert.equal(new Set(a).size, total, 'no card is repeated');
+  assert.deepEqual(await walk(7919), a, 'the same seed gives the same order');
+  assert.notDeepEqual(await walk(104729), a, 'another seed gives another order');
+});
+
+test('"only my yeses" narrows the library but still counts everyone', async () => {
+  const [mine, shared] = ['21st:shadcnspace/hero-01', (await read(await call('GET', '/deck?category=pricing-section&limit=1'))).data.cards[0].id];
+  const vote = (card_id, voter, v) => call('POST', '/votes', { pass: PASS, body: { card_id, voter, vote: v } });
+  await vote(shared, 'ridge', 'yes');
+  await vote(shared, 'curtis', 'no');
+  await vote(mine, 'curtis', 'yes');
+
+  const ridge = await read(await call('GET', '/library?voter=ridge'));
+  assert.deepEqual(ridge.data.cards.map((c) => c.id), [shared], 'only cards ridge said yes to');
+  assert.deepEqual([ridge.data.cards[0].yes, ridge.data.cards[0].no], [1, 1], 'tallies include the other voter');
+  // Paged: one card a page, with "more" until the last one.
+  const p1 = await read(await call('GET', '/library?limit=1'));
+  const p2 = await read(await call('GET', '/library?limit=1&offset=1'));
+  assert.deepEqual([p1.data.cards.length, p1.data.more, p2.data.cards.length, p2.data.more], [1, true, 1, false]);
+  assert.notEqual(p1.data.cards[0].id, p2.data.cards[0].id);
+  const curtis = await read(await call('GET', '/library?voter=curtis'));
+  assert.deepEqual(curtis.data.cards.map((c) => c.id), [mine], "a card curtis said no to is not one of curtis's yeses");
+
+  for (const [id, voter] of [[shared, 'ridge'], [shared, 'curtis'], [mine, 'curtis']]) {
+    await call('DELETE', '/votes', { pass: PASS, body: { card_id: id, voter } });
+  }
+});
+
+test('bad votes are rejected with a clear status', async () => {
+  const post = (body) => call('POST', '/votes', { pass: PASS, body });
+  assert.equal((await post({ card_id: 'x', voter: 'ridge', vote: 'maybe' })).status, 400);
+  assert.equal((await post({ card_id: 'x', voter: '', vote: 'yes' })).status, 400);
+  assert.equal((await post({ card_id: 'no-such-card', voter: 'ridge', vote: 'yes' })).status, 404);
+  const notJson = await worker.fetch(
+    new Request('https://wrld.design/tinder/api/votes', { method: 'POST', headers: { 'x-tinder-passcode': PASS, 'content-type': 'text/plain' }, body: 'hi' }),
+    env
+  );
+  assert.equal(notJson.status, 415);
+  assert.equal((await call('GET', '/votes')).status, 405);
+  assert.equal((await call('GET', '/nope')).status, 404);
+});
+
+test('the taste summary adds votes up by category, tag and reason', async () => {
+  const deck = await read(await call('GET', '/deck?voter=tester&category=shader&limit=60'));
+  const cards = deck.data.cards;
+  assert.ok(cards.length >= 6);
+  for (const [i, c] of cards.slice(0, 6).entries()) {
+    await call('POST', '/votes', { pass: PASS, body: { card_id: c.id, voter: 'tester', vote: i < 5 ? 'yes' : 'no', reasons: i < 5 ? ['motion'] : ['density'] } });
+  }
+  const { status, data } = await read(await call('GET', '/taste'));
+  assert.equal(status, 200);
+  const shader = data.categories.find((c) => c.category === 'shader');
+  assert.deepEqual([shader.yes, shader.no, shader.votes], [5, 1, 6]);
+  assert.equal(shader.yes_rate, 0.83);
+  assert.ok(data.leans_toward.includes('shader'));
+  assert.deepEqual(data.reasons.motion, { yes: 5, no: 0 });
+  assert.deepEqual(data.reasons.density, { yes: 0, no: 1 });
+  assert.equal(data.totals.votes, 6);
+  assert.equal(data.totals.voters, 1);
+  assert.equal(data.top.length, 5);
+});
+
+test('new cards can be added, validated and re-imported safely', async () => {
+  const good = { source: 'manual', name: 'Quiet pricing table', author: 'wrld', url: 'https://example.com/a', preview: 'https://example.com/a.png', category: 'Pricing Section', tags: ['Minimal', 'minimal'] };
+  const bad = { name: 'No link', preview: 'http://insecure.example/x.png', url: 'javascript:alert(1)', category: 'hero' };
+  const first = await read(await call('POST', '/cards', { pass: PASS, body: { cards: [good, bad] } }));
+  assert.equal(first.data.saved, 1);
+  assert.equal(first.data.skipped.length, 1);
+  const again = await read(await call('POST', '/cards', { pass: PASS, body: { cards: [good] } }));
+  assert.equal(again.data.saved, 1);
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n, MAX(id) AS id, MAX(tags) AS tags, MAX(category) AS category FROM cards WHERE url = 'https://example.com/a'").first();
+  assert.equal(row.n, 1, 'the same link imported twice is one card');
+  assert.match(row.id, /^manual:wrld\/quiet-pricing-table-[0-9a-f]{10}$/);
+  assert.equal(row.category, 'pricing-section');
+  assert.deepEqual(JSON.parse(row.tags), ['pricing-section', 'minimal']);
+
+  // The link is the identity: a re-import with a new name or author updates the same card and keeps its votes.
+  await call('POST', '/votes', { pass: PASS, body: { card_id: row.id, voter: 'ridge', vote: 'yes' } });
+  await call('POST', '/cards', { pass: PASS, body: { cards: [{ ...good, name: 'Quieter pricing table', author: 'someone-else' }, { ...good, name: 'Sent twice in one call' }] } });
+  const renamed = await env.DB.prepare("SELECT id, name FROM cards WHERE url = 'https://example.com/a'").all();
+  assert.equal(renamed.results.length, 1, 'still one card for that link');
+  assert.equal(renamed.results[0].id, row.id, 'under the id it already had');
+  const kept1 = await env.DB.prepare('SELECT COUNT(*) AS n FROM votes WHERE card_id = ?1').bind(row.id).first();
+  assert.equal(kept1.n, 1, 'and its vote is still there');
+  // A seeded card re-imported without its seed id is matched by its link, not duplicated.
+  const seeded = await env.DB.prepare("SELECT id, url, preview, category FROM cards WHERE source = '21st.dev' LIMIT 1").first();
+  const before = (await env.DB.prepare('SELECT COUNT(*) AS n FROM cards').first()).n;
+  await call('POST', '/cards', { pass: PASS, body: { cards: [{ name: 'Renamed upstream', url: seeded.url, preview: seeded.preview, category: seeded.category, source: '21st.dev' }] } });
+  assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM cards').first()).n, before);
+  assert.equal((await env.DB.prepare('SELECT name FROM cards WHERE id = ?1').bind(seeded.id).first()).name, 'Renamed upstream');
+  await call('DELETE', '/votes', { pass: PASS, body: { card_id: row.id, voter: 'ridge' } });
+
+  // Two imports of the same new link at the same moment, under different names and ids, still make one card.
+  const racer = (name, id) => call('POST', '/cards', { pass: PASS, body: { cards: [{ ...good, id, name, url: 'https://example.com/race' }] } });
+  const both = await Promise.all([racer('Racer one'), racer('Racer two', 'manual:explicit-id'), racer('Racer three')]);
+  assert.deepEqual(both.map((r) => r.status), [200, 200, 200]);
+  assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE url = 'https://example.com/race'").first()).n, 1);
+  await env.DB.prepare("DELETE FROM cards WHERE url = 'https://example.com/race'").run();
+
+  // Names that reduce to the same slug (other scripts, or a long shared beginning) must stay separate cards.
+  const long = 'A very long component name that keeps going well past the slug limit';
+  const twins = [
+    { name: '你好', url: 'https://example.com/hello' },
+    { name: '再见', url: 'https://example.com/bye' },
+    { name: long + ' one', url: 'https://example.com/long-1' },
+    { name: long + ' two', url: 'https://example.com/long-2' },
+  ].map((c) => ({ ...c, source: 'manual', author: 'wrld', preview: 'https://example.com/p.png', category: 'hero' }));
+  const saved = await read(await call('POST', '/cards', { pass: PASS, body: { cards: twins } }));
+  assert.equal(saved.data.saved, 4);
+  const kept = await env.DB.prepare("SELECT id, name FROM cards WHERE url LIKE 'https://example.com/%' AND url <> 'https://example.com/a' ORDER BY url").all();
+  assert.equal(kept.results.length, 4, 'four links, four cards');
+  assert.equal(new Set(kept.results.map((r) => r.id)).size, 4);
+  assert.deepEqual(kept.results.map((r) => r.name).sort(), twins.map((c) => c.name).sort(), 'no card took over another');
+});
+
+test('voter labels are normalized and summarize() ignores thin evidence', () => {
+  assert.equal(cleanVoter('  Curtis   C. <b> '), 'curtis c b');
+  assert.equal(cleanVoter(null), '');
+  assert.equal(cleanVoter('  José 李 '), 'josé 李', 'names in any script are kept');
+  assert.equal(cleanVoter('...'), '', 'punctuation alone is not a name');
+  const s = summarize([{ category: 'hero', tags: '["hero","glass"]', yes: 2, no: 0 }], []);
+  assert.deepEqual(s.leans_toward, [], 'two votes is not a lean');
+  assert.equal(s.tags[0].tag, 'glass');
+  // Leans use the exact share: 11 of 17 rounds to 0.65 but is under 65%, 7 of 23 rounds to 0.30 but is over 30%.
+  const edge = summarize([
+    { category: 'hero', tags: '["hero"]', yes: 11, no: 6 },
+    { category: 'form', tags: '["form"]', yes: 7, no: 16 },
+    { category: 'cta', tags: '["cta"]', yes: 13, no: 7 },
+    { category: 'text', tags: '["text"]', yes: 3, no: 7 },
+  ], []);
+  assert.deepEqual(edge.leans_toward, ['cta']);
+  assert.deepEqual(edge.leans_away, ['text']);
+});

@@ -6,6 +6,16 @@ All notable changes to the WRLD Design System are documented here. This project 
 
 ### Added
 
+- **Design swipe deck at wrld.design/tinder.** One design at a time, yes or no, by drag, arrow keys or buttons, with
+  undo and optional reasons (layout, motion, color, type, texture, density). A Library tab lists everything with a
+  yes; a Taste tab shows yes rates by category and trait and what the votes lean toward and away from, also served
+  as JSON at `/tinder/api/taste` for agents. Anyone can look through the deck; saving an answer takes a shared
+  passcode. The deck is seeded with 249 public 21st.dev designs, each credited and linked to its source. The page
+  (`deploy/tinder/`) is static, `noindex`, on the system's tokens and fonts. Answers are kept by a second Worker
+  (`workers/tinder/`, D1) on the route `wrld.design/tinder/api/*`, so the site Worker stays assets-only; it is
+  deployed by hand and set up per `workers/tinder/README.md`. `scripts/build_site.mjs` learns that `/tinder/api/`
+  is served elsewhere. Votes inform; no token, logo or brand file changed.
+
 - **The 2027 kit.** `kits/2027/` holds the pieces behind the new `/2027` pages on wrld.tech, WRLD.one, wrld.design and
   WRLD.AI: notched menu, pixel field, earth with a map key, headline sweep, client rows, a falling chevron as the
   scroll cue, shiny button, ruled grid, turning blocks and a pinned directory. Plain CSS and JavaScript with Astro versions of the menu

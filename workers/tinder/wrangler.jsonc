@@ -1,0 +1,58 @@
+{
+  // ---------------------------------------------------------------------------
+  // wrld.design/tinder/api: the vote store behind the design swipe deck.
+  //
+  // A SECOND Worker, deliberately. The site Worker ("wrlddesign", root
+  // wrangler.jsonc) is assets-only and must stay that way. This one is attached
+  // by a route, and a route on a hostname runs before the Custom Domain Worker
+  // on the same hostname, so only /tinder/api/* ever reaches a script.
+  //
+  // Deploy by hand from the repo root:
+  //   npx wrangler deploy --config workers/tinder/wrangler.jsonc
+  // Workers Builds for the site does not deploy this file.
+  //
+  // First-time setup is in workers/tinder/README.md: create the D1 database,
+  // paste its id below, apply schema.sql and seed.sql, set TINDER_PASSCODE.
+  // ---------------------------------------------------------------------------
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "wrlddesign-tinder",
+  "main": "src/index.js",
+  "compatibility_date": "2026-08-14",
+  "workers_dev": false,
+  "preview_urls": false,
+
+  "routes": [
+    {
+      "pattern": "wrld.design/tinder/api/*",
+      "zone_name": "wrld.design"
+    }
+  ],
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "wrlddesign-tinder",
+      // Replace with the id that `wrangler d1 create wrlddesign-tinder` prints.
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+
+  // Caps writes and passcode attempts per visitor address, per Cloudflare
+  // location. Swiping tops out at a couple of votes a second, so 120 a minute
+  // never gets in a person's way.
+  "ratelimits": [
+    {
+      "name": "WRITES",
+      "namespace_id": "4701",
+      "simple": { "limit": 120, "period": 60 }
+    }
+  ],
+
+  // TINDER_PASSCODE is a secret, set outside this file:
+  //   npx wrangler secret put TINDER_PASSCODE --config workers/tinder/wrangler.jsonc
+
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  }
+}

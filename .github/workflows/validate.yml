@@ -54,6 +54,24 @@ jobs:
       - name: Registry components and demos typecheck
         run: npx tsc -p registry/tsconfig.json
 
+  tinder:
+    name: Test the swipe deck API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      # The API Worker is tested against a real local D1 through wrangler, so
+      # this job installs from the lockfile like the registry job does.
+      - run: npm ci
+      # seed.sql is generated from cards.seed.json; an edit to one without the
+      # other fails here. Then the Worker's own tests: deck, passcode gate,
+      # votes, undo, the Taste maths and card imports.
+      - name: Seed file is current and the API tests pass
+        run: npm run tinder:check
+
   logos:
     runs-on: ubuntu-latest
     steps:
