@@ -5,9 +5,9 @@
   const chips = [...document.querySelectorAll('[data-f]')];
   let cat = 'all';
   const run = () => {
-    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const text = q.value.trim().toLowerCase(); // the same rule as /search, where the form goes without this script
     let n = 0;
-    rows.forEach((r) => { const on = (cat === 'all' || r.dataset.cat === cat) && words.every((w) => r.dataset.text.includes(w)); r.hidden = !on; n += on; });
+    rows.forEach((r) => { const on = (cat === 'all' || r.dataset.cat === cat) && r.dataset.text.includes(text); r.hidden = !on; n += on; });
     count.textContent = n + (n === 1 ? ' service' : ' services'); none.hidden = n > 0;
   };
   const pick = (c) => { cat = c; chips.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === c))); run(); };
