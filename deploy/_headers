@@ -117,6 +117,19 @@
 /fonts/UbuntuMono-Bold.ttf
   Cache-Control: public, max-age=31536000, immutable
 
+# The same faces cut to Latin and packed as woff2, for our own pages.
+/fonts/woff2/Montserrat-VariableFont_wght.woff2
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/woff2/Ubuntu-Regular.woff2
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/woff2/Ubuntu-Medium.woff2
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/woff2/UbuntuMono-Regular.woff2
+  Cache-Control: public, max-age=31536000, immutable
+
 # -----------------------------------------------------------------------------
 # Brand artwork — a day fresh, then served stale while revalidating.
 #
@@ -167,6 +180,22 @@
 # Content-Type, so the two never append.
 /registry/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+# The 2027 kit and the /2027 preview's own files. Not fingerprinted, so the
+# same freshness contract as the tokens. The page itself (/2027/) matches
+# neither of the two file rules and keeps the default. kits/2027/astro/*.ts
+# also matches /*.ts below, which sets only Content-Type.
+/kits/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/2027/page.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/2027/page.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/2027/og.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 # -----------------------------------------------------------------------------
 # Content-Type corrections. No rule here sets Cache-Control, so none of them

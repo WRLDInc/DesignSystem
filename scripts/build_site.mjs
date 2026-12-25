@@ -65,6 +65,10 @@ const PUBLISH = [
   'assets',
   'logos',
 
+  // Page kits: finished sections as plain CSS and JavaScript. Other WRLD sites
+  // copy these files, and wrld.design/2027 loads them from here.
+  'kits',
+
   // Self-hosted typefaces. colors_and_type.css @font-face points at
   // ./fonts/* relative to the repo root, so this path is load-bearing.
   'fonts',
@@ -214,8 +218,8 @@ writeFileSync(indexPath, indexHtml);
 const htmlPages = walkSync(DIST)
   .filter((f) => f.endsWith('.html'))
   .map((f) => relative(DIST, f).split(sep).join('/'))
-  // 404 is noindex.
-  .filter((p) => p !== '404.html')
+  // A page that asks not to be indexed (404, a preview such as /2027/) has no place in the sitemap.
+  .filter((p) => !/<meta name="robots" content="[^"]*noindex/.test(readFileSync(join(DIST, p), 'utf8')))
   .map((p) => {
     if (p === 'index.html') return '';
     if (p.endsWith('/index.html')) return p.replace(/index\.html$/, '');
@@ -342,6 +346,7 @@ const GLEAP_SDK_KEY = 'GwUBVVrc0r6XgEthA41dwFXeev3mGB3p';
 const GLEAP_PAGES = [
   'index.html',
   '404.html',
+  join('2027', 'index.html'),
   join('system', 'index.html'),
   join('styleguide', 'index.html'),
   ...readdirSync(join(DIST, 'ui_kits'))

@@ -1,0 +1,19 @@
+---
+// The footer. Contact lines go in the default slot, the closing line in the `end` slot.
+import Lockup from './Lockup.astro';
+import type { NavData } from './nav';
+
+interface Props { data: NavData; columns?: number }
+const { data, columns = 4 } = Astro.props;
+const menus = data.items.flatMap((i) => ('links' in i ? [i] : [])).slice(0, columns);
+---
+
+<footer class="foot">
+	<div class="wrap">
+		<div class="foot-top">
+			<div class="foot-id"><Lockup sub={data.sub} /><address><slot /></address></div>
+			{menus.map((m) => <nav aria-label={m.label}><b>{m.label}</b>{m.links.map((l) => <a href={l.href}>{l.label}</a>)}</nav>)}
+		</div>
+		<p class="foot-end"><slot name="end" /></p>
+	</div>
+</footer>

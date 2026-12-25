@@ -1,0 +1,11 @@
+---
+// Lucide icons (ISC), 1.5px stroke, drawn in currentColor. The shapes are in ../icons.json.
+import icons from '../icons.json';
+
+interface Props { name: string; size?: number }
+const { name, size = 24 } = Astro.props;
+const shapes = (icons as Record<string, string>)[name];
+if (!shapes) throw new Error(`No icon called "${name}" in the 2027 kit`);
+---
+
+<svg class="ico" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" set:html={shapes} />
