@@ -236,7 +236,7 @@
     };
     const btns = [...document.querySelectorAll('[data-go]')];
     btns.forEach((b) => b.addEventListener('click', () => { btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); go(+b.dataset.go); }));
-    const first = btns.findIndex((b) => b.getAttribute('aria-pressed') === 'true'); if (first >= 0) go(first);
+    const first = btns.find((b) => b.getAttribute('aria-pressed') === 'true'); if (first) go(+first.dataset.go);
     Object.assign(api, {
       rot: () => rot,
       turn(to, ease) { on = -1; hold = false; push = 0; if (ease && !still.matches && !frozen) { const d = (((to - rot + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; aim = rot + d; } else { aim = null; rot = to; if (w) draw(); } busy = performance.now(); },

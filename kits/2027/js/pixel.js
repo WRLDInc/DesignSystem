@@ -70,7 +70,7 @@
       if (!r.width || r.height > 4000) return; // over 4000 the stylesheet is missing, and the canvas would grow without end
       W = r.width; H = r.height; cv.floor = W < 760 && key ? key.getBoundingClientRect().top - r.top - 4 : H; // on a phone the map key spans the width, so the chevron stops above it
       cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
-      const at = (axis, size) => { const raw = getComputedStyle(cv).getPropertyValue('--at-' + axis).trim(), n = parseFloat(raw); return /px$/.test(raw) ? (n < 0 ? size + n : n) : size * (n || +cv.dataset[axis] || 0.5); }, ox = at('x', W), oy = at('y', H);
+      const at = (axis, size) => { const raw = getComputedStyle(cv).getPropertyValue('--at-' + axis).trim(), n = parseFloat(raw); return /px$/.test(raw) ? (n < 0 ? size + n : n) : size * ([n, parseFloat(cv.dataset[axis])].find((v) => !Number.isNaN(v)) ?? 0.5); }, ox = at('x', W), oy = at('y', H);
       wash = css(); groups = [[], [], [], []]; count = 0;
       for (let x = 0; x < W; x += gap) for (let y = 0; y < H; y += gap) {
         let c = Math.random() < 0.2 ? 1 : 0, max = rand(0.6, 2), min = 0.5;

@@ -1,5 +1,5 @@
 // Notes on the client logo rows. Hover waits a beat so the pointer can pass over; click and Enter open at once. Escape closes.
-// While the keyboard is in a row, that row stops, shows its one real list and scrolls the focused button into view. Tab goes from an open note's button to the note's link, then on along the row.
+// While the keyboard is in a row, that row stops, shows its one real list and scrolls the focused button or link into view. Tab goes from an open note's button to the note's link, then on along the row.
 (() => {
   const box = document.querySelector('.brands'); if (!box) return;
   let timer = 0, open = null;
@@ -36,17 +36,17 @@
   box.querySelectorAll('.bnote').forEach((n) => {
     n.addEventListener('mouseenter', () => clearTimeout(timer)); n.addEventListener('mouseleave', () => later(close, 300));
   });
-  const buttons = [...box.querySelectorAll('ul:not([aria-hidden]) [data-note]')];
+  const stops = [...box.querySelectorAll('ul:not([aria-hidden]) :is([data-note], a)')];
   const settle = (row) => box.querySelectorAll('.brow.kb').forEach((r) => { if (r !== row) { r.classList.remove('kb'); r.scrollLeft = 0; } });
   box.addEventListener('focusin', (e) => {
-    if (!buttons.includes(e.target) || !e.target.matches(':focus-visible')) return;
+    if (!stops.includes(e.target) || !e.target.matches(':focus-visible')) return;
     const row = e.target.closest('.brow'); settle(row); row.classList.add('kb');
     e.target.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
   });
   box.addEventListener('focusout', (e) => { if (!box.contains(e.relatedTarget)) settle(null); });
   box.addEventListener('keydown', (e) => {
-    if (e.key !== 'Tab' || !open || !buttons.includes(open.btn)) return;
-    const link = open.note.querySelector('a'), to = e.target === open.btn && !e.shiftKey ? link : e.target === link ? (e.shiftKey ? open.btn : buttons[buttons.indexOf(open.btn) + 1]) : null;
+    if (e.key !== 'Tab' || !open || !stops.includes(open.btn)) return;
+    const link = open.note.querySelector('a'), to = e.target === open.btn && !e.shiftKey ? link : e.target === link ? (e.shiftKey ? open.btn : stops[stops.indexOf(open.btn) + 1]) : null;
     if (to) { e.preventDefault(); to.focus({ preventScroll: true }); }
   });
   box.addEventListener('focusout', (e) => { if (open && !open.note.contains(e.relatedTarget) && e.relatedTarget !== open.btn) later(close, 150); });

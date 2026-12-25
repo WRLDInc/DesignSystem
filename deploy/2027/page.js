@@ -31,8 +31,8 @@
 
   const DRAW = {
     color([h1, lede, btn]) {
-      const cs = getComputedStyle, main = cs(btn).getPropertyValue('--blue-fill').trim();
-      return [[ink(h1), 'Headline', shade(cs(h1).color)], [ink(lede), 'Text', shade(cs(lede).color)], [box(btn), 'Main action', `${hex(rgb(main))}, accent-primary stepped down for white text`], [null, 'Page', shade(cs(one('.k27')).backgroundColor)]];
+      const cs = getComputedStyle, main = cs(btn).getPropertyValue('--face').trim();
+      return [[ink(h1), 'Headline', shade(cs(h1).color)], [ink(lede), 'Text', shade(cs(lede).color)], [box(btn), 'Main action', shade(rgb(main))], [null, 'Page', shade(cs(one('.k27')).backgroundColor)]];
     },
     type([h1, lede, btn]) {
       const say = (el) => { const c = getComputedStyle(el); return `${c.fontFamily.split(',')[0].replace(/["']/g, '')} ${c.fontWeight}, ${Math.round(parseFloat(c.fontSize) * 10) / 10}px`; };

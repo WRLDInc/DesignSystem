@@ -9,10 +9,19 @@
   };
   if (!['light', 'dark'].includes(root.dataset.theme)) root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   const swap = document.querySelector('.theme');
+  let picked = false;
   swap?.addEventListener('click', () => {
+    picked = true;
     const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
     if (swap.dataset.store) try { localStorage.setItem(swap.dataset.store, t); } catch { /* private window: the choice lasts for the visit */ }
     setTheme(t);
+  });
+
+  // Until someone picks a theme here, the page keeps following the system.
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+    let kept = picked; if (swap?.dataset.store) try { kept ||= /^(light|dark)$/.test(localStorage.getItem(swap.dataset.store) || ''); } catch { /* private window */ }
+    const t = e.matches ? 'dark' : 'light';
+    if (!kept && t !== root.dataset.theme) setTheme(t);
   });
 
   const nav = document.querySelector('[data-nav]');
@@ -55,6 +64,7 @@
   document.addEventListener('pointerdown', (e) => { if (open && !nav.contains(e.target)) show(null); });
 
   const burger = nav.querySelector('.burger'), drawer = nav.querySelector('.drawer');
+  drawer.hidden = true; drawer.dataset.ready = '';
   // Everything the open drawer covers, skip link included, leaves the tab order until it closes.
   let covered = [];
   const setDrawer = (on) => {
@@ -66,6 +76,8 @@
     drawer.hidden = !on; covered.forEach((el) => { el.inert = on; }); burger.setAttribute('aria-expanded', String(on)); document.body.style.overflow = on ? 'hidden' : '';
   };
   burger.addEventListener('click', () => setDrawer(drawer.hidden));
+  // A link to a section of this page loads nothing, so the menu lets go of the page itself.
+  nav.addEventListener('click', (e) => { if (e.target.closest('.drawer a, .panels a')) { setDrawer(false); show(null); } });
   addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (open) { const b = open; show(null); b.focus(); } else if (!drawer.hidden) { setDrawer(false); burger.focus(); }
