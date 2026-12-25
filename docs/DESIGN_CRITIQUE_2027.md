@@ -46,7 +46,7 @@ eye, outside the system. Type, spacing and color now land on the tokens, so the 
 | Color | Literal hex values in the kit | Fixed. The kit reads the tokens and falls back to a value only when a page has none. |
 | Accents as fills | The big "A" on WRLD.AI and the light wash on wrld.design were resting color | Fixed. Both are monochrome. |
 | Accents as fills | The blue "Not sure where to start?" tile in the services grid | Kept. The whole tile is a call to action. |
-| Light hero on wrld.tech | Prints two colors, `#22b8cf` and `#8f7cf0`, that are not tokens | Open. They come from the current light hero. Adopt them or drop them. |
+| Light hero on wrld.tech | Prints two colors, `#22b8cf` and `#8f7cf0`, that are not tokens | Kept. The printed dots were picked for the light hero, and these are two of their print colors. They stay in the kit as print colors, not tokens. |
 | Secondary accent | wrld.tech's own token file sets `--wrld-accent-secondary` to `#007fee`; the system says `#00adee` | Open. One of them has to change. |
 | Copy | The current wrld.tech headline phrases are in title case | Fixed on `/2027`: sentence case. |
 | Buttons | WRLD.AI's site styles put its buttons in Montserrat | Fixed. Every button is Ubuntu 500. |
@@ -87,16 +87,18 @@ axe-core reports no failures on the four pages themselves. The chat widget's own
    `#007fee` in `tokens/` and copy it to wrld.tech.
 2. **Cut the scripts wrld.tech loads on every page.** They cost about 470 ms of blocked time on a mid-range phone, more
    than the hero does, and hold the score at 85.
-3. **Choose one scroll cue and one light hero for wrld.tech.** The page carries three cues and two backgrounds for
-   review. Each one dropped is less code to load.
-4. **Finish each page before it replaces a homepage.** On wrld.design bring the search dialog over; on WRLD.AI the live
-   demos; on all four lift `noindex` and add the page to the sitemap.
+3. **Choose one scroll cue and one light hero for wrld.tech.** Done: the falling chevron and the printed dots. The other
+   two cues, their script and the review panel are gone.
+4. **Finish each page before it replaces a homepage.** Done: search on wrld.tech, and the live demos on WRLD.AI. The
+   search dialog is on wrld.design too, but it answers "could not complete your search" there, as it does on the current
+   homepage, until `wrld.design` is on the search service's list of allowed sites (`docs/AI_SEARCH_AGENTS.md`, 3.3).
+   Still to do on all four, on the day: lift `noindex` and add the page to the sitemap.
 
 ---
 
 # Design system audit: the 2027 kit
 
-**Pieces reviewed:** 10 | **Issues found:** 22 | **Fixed:** 16, 3 kept on purpose, 3 open | **Score:** 85/100
+**Pieces reviewed:** 10 | **Issues found:** 22 | **Fixed:** 16, 4 kept on purpose, 2 open | **Score:** 85/100
 
 ## Naming
 
@@ -124,7 +126,7 @@ axe-core reports no failures on the four pages themselves. The chat widget's own
 | Earth and map key | ✅ | ✅ | ✅ | 9/10 |
 | Headline sweep | ✅ | ✅ | ✅ | 9/10 |
 | Client rows | ✅ | ⚠️ one layout | ✅ | 8/10 |
-| Scroll cues | ✅ | ✅ | ✅ | 9/10 |
+| Scroll cue | ✅ | ✅ | ✅ | 9/10 |
 | Shiny button | ⚠️ no disabled or loading | ✅ | ✅ | 7/10 |
 | Ruled grid | ✅ | ✅ | ✅ | 9/10 |
 | Turning blocks | ✅ | ⚠️ one size | ✅ | 8/10 |
@@ -132,6 +134,6 @@ axe-core reports no failures on the four pages themselves. The chat widget's own
 
 ## Priority actions
 
-1. Decide the two open colors above, then record the answer in `tokens/`.
+1. Settle the secondary accent, then record the answer in `tokens/`.
 2. Add disabled and loading states to the shiny button before a form uses it.
 3. Port the menu, the client rows and the shiny button to `registry/` once a page goes live with them.

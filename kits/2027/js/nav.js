@@ -26,6 +26,8 @@
 
   const nav = document.querySelector('[data-nav]');
   const box = nav.querySelector('[data-panels]');
+  // A plain link until a script can open the site's search dialog from it.
+  nav.querySelector('a.seek')?.setAttribute('aria-haspopup', 'dialog');
   const tops = [...nav.querySelectorAll('.ntop[aria-controls]')];
   let open = null, timer;
   const show = (btn) => {
@@ -78,6 +80,8 @@
   burger.addEventListener('click', () => setDrawer(drawer.hidden));
   // A link to a section of this page loads nothing, so the menu lets go of the page itself.
   nav.addEventListener('click', (e) => { if (e.target.closest('.drawer a, .panels a')) { setDrawer(false); show(null); } });
+  // The search button opens a dialog the open drawer has made inert, so the drawer closes first, before the dialog's own listener.
+  nav.addEventListener('click', (e) => { if (e.target.closest('.seek')) { setDrawer(false); show(null); } }, true);
   addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (open) { const b = open; show(null); b.focus(); } else if (!drawer.hidden) { setDrawer(false); burger.focus(); }

@@ -1,6 +1,7 @@
 ---
 // The notched menu. It follows "Navbar Section 2" by solaceui (https://21st.dev/@solaceui/components/navbar-section-2), rebuilt without a framework.
-// js/nav.js runs it. `store` is the localStorage key the site keeps its light or dark choice under.
+// js/nav.js runs it. `data.search` adds a search button: the site's own search dialog opens on [data-ai-open], and without scripts it is a plain link.
+// `store` is the localStorage key the site keeps its light or dark choice under.
 import Icon from './Icon.astro';
 import Lockup from './Lockup.astro';
 import type { NavData } from './nav';
@@ -50,6 +51,7 @@ const menus = data.items.flatMap((i) => ('links' in i ? [i] : []));
 			</div>
 		</div>
 		<div class="nav-end">
+			{data.search && <a class="seek" href={data.search.href} aria-label={data.search.label} data-ai-open><Icon name="search" size={18} /></a>}
 			<button type="button" class="theme" data-store={store} aria-label="Switch between light and dark"><Icon name="moon" size={18} /></button>
 			{data.signin && <a class="signin" href={data.signin.href}>{data.signin.label}</a>}
 			<a class="btn sm" href={data.cta.href}>{data.cta.label}</a>

@@ -183,7 +183,7 @@
 
 # The 2027 kit and the /2027 preview's own files. Not fingerprinted, so the
 # same freshness contract as the tokens. The page itself (/2027/) matches
-# neither of the two file rules and keeps the default. kits/2027/astro/*.ts
+# none of these file rules and keeps the default. kits/2027/astro/*.ts
 # also matches /*.ts below, which sets only Content-Type.
 /kits/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
@@ -192,6 +192,12 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 /2027/page.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/2027/search.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/2027/search.js
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 /2027/og.png
