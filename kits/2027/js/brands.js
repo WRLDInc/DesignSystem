@@ -55,6 +55,6 @@
   });
   box.addEventListener('focusout', (e) => { if (open && !open.note.contains(e.relatedTarget) && e.relatedTarget !== open.btn) later(close, 150); });
   box.addEventListener('focusin', (e) => { if (open?.note.contains(e.target)) clearTimeout(timer); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { const b = open.note.contains(document.activeElement) ? real(open.btn) : open.btn; close(); b.focus({ preventScroll: true }); } });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { const b = real(open.btn), here = box.contains(document.activeElement); close(); if (here) b.focus({ preventScroll: true }); } });
   addEventListener('pointerdown', (e) => { if (open && !open.note.contains(e.target) && !e.target.closest('[data-note]')) close(); });
 })();
