@@ -1,7 +1,7 @@
 # The 2027 kit
 
 The look the 2027 WRLD homepages share: a field of dots that draws the hero, a notched menu, client logo rows with
-notes, a map key that filters what it names, three scroll cues, a ruled services grid and a closing row of turning
+notes, a map key that filters what it names, a falling chevron that says there is more, a ruled services grid and a closing row of turning
 blocks. Plain CSS and JavaScript, no framework and no dependencies.
 
 See it working at [wrld.design/2027](https://wrld.design/2027/). The pattern for each piece, with its states and
@@ -26,7 +26,6 @@ accessibility notes, is in [`docs/KIT_2027.md`](../../docs/KIT_2027.md).
 | `dia.js` | `[data-dia]`: phrases that take turns, each with one sweep of color. |
 | `brands.js` | Notes on the client logo rows. |
 | `slabs.js` | The closing blocks. |
-| `cue.js` | `data-cue="drop"`, `"fall"` or `"peek"` on the wrapper. |
 | `atlas.js` | Search and filters on the directory page. |
 
 ## Use it
@@ -36,7 +35,7 @@ accessibility notes, is in [`docs/KIT_2027.md`](../../docs/KIT_2027.md).
 <link rel="stylesheet" href="https://wrld.design/kits/2027/kit.css">
 <style>:root { --wrld-mark: url(https://wrld.design/assets/logos/wrld-mark-black.svg); }</style>
 
-<div class="k27" data-cue="drop">
+<div class="k27" data-cue="fall">
   <main>
     <section class="hero ground">
       <canvas class="px" data-pixels aria-hidden="true"></canvas>

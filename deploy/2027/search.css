@@ -1,0 +1,34 @@
+/* Copied from the search dialog in deploy/index.html. When /2027/ becomes the homepage, this is the only copy. */
+/* ── WRLD.AI search overlay — docs/AI_SEARCH_AGENTS.md §5. Same toolset as wrld.tech: the
+   Cloudflare AI Search namespace endpoint (search.wrld.ai) and its pinned v0.0.40 web components,
+   called straight from the browser (this Worker is assets-only; CORS is the control). ─────────── */
+.ai-dialog{padding:0;margin:auto;width:min(820px,calc(100vw - 1.25rem));max-width:none;max-height:calc(100dvh - 1.25rem);border:1px solid color-mix(in srgb,var(--wrld-border-strong) 82%,var(--wrld-accent-primary) 18%);border-radius:var(--wrld-radius-md);background:color-mix(in srgb,var(--wrld-bg) 92%,transparent);color:var(--wrld-fg);box-shadow:0 26px 80px -32px rgb(var(--wrld-accent-primary-rgb) / .28),var(--wrld-shadow-md);font-family:var(--wrld-font-body);overscroll-behavior:contain;backdrop-filter:blur(18px)}
+.ai-dialog[open]{display:flex;flex-direction:column}
+.ai-dialog::backdrop{background:rgb(10 10 10 / .72);backdrop-filter:blur(8px)}
+.ai-dialog[data-fullscreen="true"]{width:calc(100vw - .5rem);height:calc(100dvh - .5rem);max-height:calc(100dvh - .5rem)}
+.ai-dialog [hidden]{display:none!important}
+.ai-head{display:flex;align-items:center;justify-content:space-between;gap:var(--wrld-space-3);padding:var(--wrld-space-4) var(--wrld-space-4) var(--wrld-space-3)}
+.ai-head .eb{font-family:var(--wrld-font-mono);font-size:12px;letter-spacing:.1em;color:var(--wrld-fg-muted)}
+.ai-head h2{margin:2px 0 0;font-size:20px;font-weight:600;line-height:1.05}
+.ai-ctl{display:flex;gap:var(--wrld-space-2)}
+.ai-ib{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border:1px solid var(--wrld-border-strong);border-radius:var(--wrld-radius-sm);background:transparent;color:var(--wrld-fg);cursor:pointer;transition:color var(--wrld-duration-default) var(--wrld-ease-standard),border-color var(--wrld-duration-default) var(--wrld-ease-standard),box-shadow var(--wrld-duration-default) var(--wrld-ease-standard),transform var(--wrld-duration-default) var(--wrld-ease-standard)}
+.ai-ib:hover{color:var(--wrld-accent-primary);border-color:var(--wrld-accent-primary);box-shadow:var(--wrld-shadow-accent-primary)}
+.ai-ib:active{transform:translateY(1px);box-shadow:none}
+.ai-ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.ai-ib .min{display:none}.ai-dialog[data-fullscreen="true"] .ai-ib .max{display:none}.ai-dialog[data-fullscreen="true"] .ai-ib .min{display:block}
+.ai-tabs{display:flex;gap:var(--wrld-space-2);padding:0 var(--wrld-space-4);border-bottom:1px solid var(--wrld-border)}
+.ai-tabs button{display:inline-flex;align-items:center;gap:var(--wrld-space-2);padding:var(--wrld-space-2) var(--wrld-space-3);background:transparent;border:1px solid transparent;border-bottom:0;border-radius:var(--wrld-radius-sm) var(--wrld-radius-sm) 0 0;font:inherit;font-size:15px;line-height:1.2;color:var(--wrld-fg-muted);cursor:pointer}
+.ai-tabs button i{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid currentColor;border-radius:var(--wrld-radius-sm)}
+.ai-tabs button i svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.ai-tabs [aria-selected="true"]{color:var(--wrld-fg);border-color:color-mix(in srgb,var(--wrld-border-strong) 78%,var(--wrld-accent-primary) 22%);background:color-mix(in srgb,var(--wrld-bg-elevated) 90%,transparent);margin-bottom:-1px;box-shadow:0 8px 24px -20px rgb(var(--wrld-accent-primary-rgb) / .4)}
+.ai-notice{padding:var(--wrld-space-3) var(--wrld-space-4);color:var(--wrld-fg-muted);font-size:13px}
+.ai-notice button,.ai-notice a{margin-left:var(--wrld-space-3);padding:0;font:inherit;color:var(--wrld-fg);background:transparent;border:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.ai-panel{min-height:220px;overflow:auto;flex:1;padding:var(--wrld-space-3) var(--wrld-space-4) var(--wrld-space-4)}
+#aiChatPanel{padding:0;height:min(540px,58dvh);flex:0 1 auto}
+.ai-dialog[data-fullscreen="true"] #aiChatPanel{height:auto;flex:1 1 auto}
+.ai-foot{display:flex;justify-content:space-between;gap:var(--wrld-space-3);padding:var(--wrld-space-3) var(--wrld-space-4);border-top:1px solid var(--wrld-border);color:var(--wrld-fg-muted);font-size:12px}
+.ai-foot kbd{font-family:var(--wrld-font-mono)}
+search-bar-snippet,chat-page-snippet{display:block;--search-snippet-font-family:var(--wrld-font-body);--search-snippet-font-family-mono:var(--wrld-font-mono);--search-snippet-background:var(--wrld-bg);--search-snippet-surface:var(--wrld-bg-subtle);--search-snippet-text-color:var(--wrld-fg);--search-snippet-text-secondary:var(--wrld-fg-muted);--search-snippet-text-description:var(--wrld-fg-muted);--search-snippet-border-color:var(--wrld-border);--search-snippet-primary-color:var(--wrld-fg);--search-snippet-primary-hover:var(--wrld-accent-primary);--search-snippet-hover-background:var(--wrld-bg-muted);--search-snippet-user-message-bg:var(--wrld-bg-muted);--search-snippet-user-message-text:var(--wrld-fg);--search-snippet-assistant-message-bg:var(--wrld-bg-subtle);--search-snippet-assistant-message-text:var(--wrld-fg);--search-snippet-border-radius:var(--wrld-radius-sm);--search-snippet-max-width:100%;--search-snippet-min-width:0;--search-snippet-animation-duration:var(--wrld-duration-default);--search-snippet-modal-padding:var(--wrld-space-3)}
+chat-page-snippet{height:100%}
+@media (max-width:600px){.ai-dialog,.ai-dialog[data-fullscreen="true"]{width:calc(100vw - .5rem);height:calc(100dvh - .5rem);max-height:calc(100dvh - .5rem)}#aiChatPanel{height:auto;flex:1 1 auto}.ai-head,.ai-panel,.ai-foot{padding-inline:var(--wrld-space-3)}.ai-tabs{padding:0 var(--wrld-space-3);overflow-x:auto}.ai-foot>span:last-child{display:none}}
+@media (prefers-reduced-motion:reduce){search-bar-snippet,chat-page-snippet{--search-snippet-animation-duration:0ms;--search-snippet-transition:none;--search-snippet-transition-fast:none;--search-snippet-transition-slow:none}}

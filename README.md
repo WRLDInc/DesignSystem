@@ -274,7 +274,7 @@ WRLD.Tech Design System/
 │   ├── theme/wrld.css                ← GENERATED shadcn / Tailwind v4 theme (:root + .dark)
 │   ├── ui/                           ← atoms: button, eyebrow, lockup, help button, stat card, top bar, run history, agent list
 │   └── blocks/                       ← sections: hero, CTA, values strip, services grid, footer, sidebar, agent detail, header
-├── kits/2027/                        ← the 2027 homepage kit: dot field, menu, logo rows, map key, scroll cues (plain CSS + JS)
+├── kits/2027/                        ← the 2027 homepage kit: dot field, menu, logo rows, map key, falling chevron (plain CSS + JS)
 ├── wrangler.jsonc                    ← Cloudflare Worker config for wrld.design
 ├── deploy/                           ← web-root overlay: landing page, 404, _headers, robots
 ├── scripts/build_site.mjs            ← assembles the published dist/ (allowlist + link check)

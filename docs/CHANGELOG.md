@@ -7,14 +7,15 @@ All notable changes to the WRLD Design System are documented here. This project 
 ### Added
 
 - **The 2027 kit.** `kits/2027/` holds the pieces behind the new `/2027` pages on wrld.tech, WRLD.one, wrld.design and
-  WRLD.AI: notched menu, pixel field, earth with a map key, headline sweep, client rows, three scroll cues, shiny
-  button, ruled grid, turning blocks and a pinned directory. Plain CSS and JavaScript with Astro versions of the menu
+  WRLD.AI: notched menu, pixel field, earth with a map key, headline sweep, client rows, a falling chevron as the
+  scroll cue, shiny button, ruled grid, turning blocks and a pinned directory. Plain CSS and JavaScript with Astro versions of the menu
   and footer, on the system's tokens, type scale and 4px grid, with one pause switch for all motion. Usage, states and
   accessibility notes are in `docs/KIT_2027.md`; the review that shaped it is in `docs/DESIGN_CRITIQUE_2027.md`. No
   token, logo or brand file changed.
 
 - **wrld.design/2027.** The proposed homepage, live beside the current one for review and kept out of search with
-  `noindex`. The site now serves `fonts/woff2/` and `kits/2027/`.
+  `noindex`. The site now serves `fonts/woff2/` and `kits/2027/`. It carries the WRLD.AI search dialog from the current
+  homepage, opened from the menu or with ⌘K.
 
 - **Deployment requirements and baseline log.** `docs/DEPLOYMENT_REQUIREMENTS.md` sets what every public WRLD site
   ships with. R1 is the HubSpot embed code (portal `4824142`), verbatim, once in the shared layout, with rules for
