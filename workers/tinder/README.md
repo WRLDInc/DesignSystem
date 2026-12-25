@@ -69,8 +69,8 @@ All under `/tinder/api`. Responses are JSON and never cached. Reads are public. 
 
 | Method and path | Passcode | What it returns or does |
 | --- | --- | --- |
-| `GET /deck?voter=&category=&limit=` | no | Cards this voter has not judged, in random order, plus counts and the category list. |
-| `GET /library?category=&voter=` | no | Cards with at least one yes, most agreed-on first. |
+| `GET /deck?voter=&category=&limit=` | no | Cards this voter has not judged, in random order, plus counts and the category list. Add `seed=` (1 to 1000002) and `offset=` for a fixed shuffle that can be paged; the look-only view uses it to reach every card once. |
+| `GET /library?category=&voter=` | no | Cards with at least one yes, most agreed-on first. `voter=` keeps only that voter's yeses; tallies still count everyone. |
 | `GET /taste` | no | Totals, yes rate by category and trait, reasons, `leans_toward`, `leans_away`, top cards. |
 | `POST /session` | yes | Checks a passcode before the first swipe. |
 | `POST /votes` | yes | `{card_id, voter, vote: "yes" or "no", reasons: []}`. A second vote on the same card replaces the first. |
@@ -78,6 +78,7 @@ All under `/tinder/api`. Responses are JSON and never cached. Reads are public. 
 | `POST /cards` | yes | `{cards: [...]}`, up to 200. Adds or updates cards. |
 
 A voter is a name people type, not an account. It is lower-cased and trimmed, so "Ridge" and "ridge" are one voter.
+Letters and digits in any script are kept, along with spaces, `_` and `-`; a name with none of those is refused.
 
 ### What Taste means
 
@@ -131,8 +132,8 @@ npm run tinder:check   # seed file is current, and the API tests pass
 `tinder:dev` runs the real Worker code against an in-memory D1 with the seed loaded. Its passcode is `local-dev`
 unless `TINDER_PASSCODE` is set in the environment. Votes vanish when it stops.
 
-The tests (`test/api.test.mjs`) cover the seed, the deck, the passcode gate, voting, undo, the Taste maths and card
-imports. They do not cover the rate limit, which only exists on Cloudflare.
+The tests (`test/api.test.mjs`) cover the seed, the deck and its paged shuffle, the passcode gate, voting, undo, the
+library filter, the Taste maths and card imports. They do not cover the rate limit, which only exists on Cloudflare.
 
 ## Things to know
 

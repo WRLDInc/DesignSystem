@@ -30,12 +30,12 @@ const json = (data, status = 200) =>
 
 const fail = (status, error, detail) => json(detail ? { error, detail } : { error }, status);
 
-/** A voter is a self-chosen label, not an identity: lower case, short, plain. */
+/** A voter is a self-chosen label, not an identity: lower case, short, letters and digits in any script. */
 export const cleanVoter = (value) =>
   String(value ?? '')
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9 _-]/g, '')
+    .replace(/[^\p{L}\p{N} _-]/gu, '')
     .replace(/\s+/g, ' ')
     .slice(0, 32);
 
@@ -126,15 +126,27 @@ const cardOut = (row) => ({
 
 // ---------------------------------------------------------------------------
 // GET /deck: cards this voter has not judged yet, in random order.
+//
+// With ?seed=<1..1000002> the order is a fixed shuffle for that seed instead,
+// and ?offset= pages through it. That is how the look-only view reaches every
+// card exactly once: with nothing saved, a random draw would keep repeating.
 // ---------------------------------------------------------------------------
+const SHUFFLE_PRIME = 1000003;
+const intParam = (url, name, min, max, fallback) =>
+  Math.min(Math.max(parseInt(url.searchParams.get(name) || '', 10) || fallback, min), max);
+
 async function deck(url, env) {
   const voter = cleanVoter(url.searchParams.get('voter'));
   const category = slug(url.searchParams.get('category'));
-  const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit') || '24', 10) || 24, 1), 60);
+  const limit = intParam(url, 'limit', 1, 60, 24);
+  const seed = intParam(url, 'seed', 0, SHUFFLE_PRIME - 1, 0);
+  const offset = seed ? intParam(url, 'offset', 0, 1000000, 0) : 0;
+  // rowid times a seed, modulo a prime larger than any deck, puts the rows in a different fixed order per seed.
+  const order = seed ? `((c.rowid * ?4) % ${SHUFFLE_PRIME}), c.id` : '(?4 * 0), RANDOM()';
   const where = `c.active = 1 AND (?2 = '' OR c.category = ?2)
     AND NOT EXISTS (SELECT 1 FROM votes v WHERE v.card_id = c.id AND v.voter = ?1)`;
   const [cards, remaining, total, categories] = await env.DB.batch([
-    env.DB.prepare(`SELECT c.* FROM cards c WHERE ${where} ORDER BY RANDOM() LIMIT ?3`).bind(voter, category, limit),
+    env.DB.prepare(`SELECT c.* FROM cards c WHERE ${where} ORDER BY ${order} LIMIT ?3 OFFSET ?5`).bind(voter, category, limit, seed, offset),
     env.DB.prepare(`SELECT COUNT(*) AS n FROM cards c WHERE ${where}`).bind(voter, category),
     env.DB.prepare(`SELECT COUNT(*) AS n FROM cards c WHERE c.active = 1 AND (?1 = '' OR c.category = ?1)`).bind(category),
     env.DB.prepare(`SELECT category, COUNT(*) AS n FROM cards WHERE active = 1 GROUP BY category ORDER BY category`),
@@ -193,6 +205,8 @@ async function vote(request, env) {
 
 // ---------------------------------------------------------------------------
 // GET /library: everything with at least one yes, most agreed-on first.
+// ?voter= narrows the list to cards that voter said yes to. The tallies and
+// the order still count everyone's votes.
 // ---------------------------------------------------------------------------
 async function library(url, env) {
   const category = slug(url.searchParams.get('category'));
@@ -201,7 +215,8 @@ async function library(url, env) {
     `SELECT c.*, SUM(CASE WHEN v.vote = 1 THEN 1 ELSE 0 END) AS yes,
             SUM(CASE WHEN v.vote = -1 THEN 1 ELSE 0 END) AS no, MAX(v.updated_at) AS last_vote
        FROM cards c JOIN votes v ON v.card_id = c.id
-      WHERE c.active = 1 AND (?1 = '' OR c.category = ?1) AND (?2 = '' OR v.voter = ?2)
+      WHERE c.active = 1 AND (?1 = '' OR c.category = ?1)
+        AND (?2 = '' OR EXISTS (SELECT 1 FROM votes m WHERE m.card_id = c.id AND m.voter = ?2 AND m.vote = 1))
       GROUP BY c.id HAVING yes > 0
       ORDER BY yes DESC, no ASC, last_vote DESC LIMIT 300`
   )

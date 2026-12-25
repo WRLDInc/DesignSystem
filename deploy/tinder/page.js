@@ -29,6 +29,11 @@
   var httpsOnly = function (value) {
     try { var parsed = new Address(String(value)); return parsed.protocol === 'https:' ? parsed.href : ''; } catch (e) { return ''; }
   };
+  // The same rule the vote store applies (cleanVoter in workers/tinder/src/index.js): letters and digits in any
+  // script, spaces, _ and -. A name with none of those would be refused on every answer, so it is caught here.
+  var NOT_NAME; try { NOT_NAME = new RegExp('[^\\p{L}\\p{N} _-]', 'gu'); } catch (e) { NOT_NAME = /[^a-z0-9 _-]/g; }
+  var cleanVoter = function (value) { return String(value || '').trim().toLowerCase().replace(NOT_NAME, '').replace(/\s+/g, ' ').slice(0, 32); };
+  var newSeed = function () { return 1 + Math.floor(Math.random() * 1000001); };
   var reduced = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; };
 
   var state = {
@@ -44,6 +49,12 @@
     reasons: {},        // reasons picked for the top card
     reasonList: [],
     loading: false,
+    gen: 0,             // goes up when the deck is reset; a reply to an older request is dropped
+    busy: false,        // a card is on its way out; the next answer waits for the card under it
+    seed: newSeed(),    // looking only: a fixed shuffle to page through, since nothing is saved
+    offset: 0,
+    lookMore: true,
+    latest: {},         // card id -> token of the last answer or undo, so a late failure cannot undo a newer step
     down: false,        // the vote store did not answer
     ready: false
   };
@@ -121,17 +132,19 @@
     whoBtn.hidden = false;
     $('[data-who-name]').textContent = state.voter;
   }
-  whoBtn.addEventListener('click', function () { showUnlock(''); render(); $('#voter').focus(); });
+  whoBtn.addEventListener('click', function () { showUnlock(''); resetDeck(); $('#voter').focus(); });
 
   function unlock() {
     var voter = $('#voter').value.trim().slice(0, 32);
     var pass = $('#pass').value;
     var button = $('[data-unlock-go]');
     if (button.disabled) return;
-    if (!voter || !pass) {
+    var named = !!cleanVoter(voter);
+    if (!named || !pass) {
       unlockError.hidden = false;
-      unlockError.textContent = !voter ? 'Add your name so your answers can be told apart.' : 'Enter the passcode.';
-      $(!voter ? '#voter' : '#pass').focus();
+      unlockError.textContent = !voter ? 'Add your name so your answers can be told apart.'
+        : !named ? 'Use letters or numbers in your name.' : 'Enter the passcode.';
+      $(!named ? '#voter' : '#pass').focus();
       return;
     }
     button.disabled = true;
@@ -166,18 +179,28 @@
     select.value = keep || '';
   }
 
+  // More cards to fetch? Voting: the store still holds unjudged ones. Looking only: the shuffle has pages left.
+  function more() { return locked ? state.lookMore : state.remaining > state.queue.length; }
+
   function refill() {
-    if (state.loading) return Promise.resolve();
+    if (state.loading) return;
     state.loading = true;
-    var query = '?voter=' + encodeURIComponent(state.voter) + '&category=' + encodeURIComponent(state.category) + '&limit=24';
-    return api('/deck' + query).then(function (data) {
+    var gen = state.gen, look = locked;
+    var query = '?category=' + encodeURIComponent(state.category) + '&limit=24' +
+      (look ? '&seed=' + state.seed + '&offset=' + state.offset : '&voter=' + encodeURIComponent(state.voter));
+    api('/deck' + query).then(function (data) {
+      if (gen !== state.gen) return;   // the category or the voter changed while this was on its way
       var have = {};
       state.queue.forEach(function (c) { have[c.id] = true; });
       data.cards.forEach(function (card) {
         if (!have[card.id] && !state.seen[card.id] && httpsOnly(card.url)) state.queue.push(card);
       });
-      // Answers still on their way to the store are not in the store's count yet.
       state.total = data.total;
+      if (look) {
+        state.offset += data.cards.length;
+        state.lookMore = data.cards.length > 0 && state.offset < data.total;
+      }
+      // Answers still on their way to the store are not in the store's count yet.
       state.remaining = Math.max(data.remaining - state.inflight, state.queue.length);
       if (!state.reasonList.length) { state.reasonList = data.reasons || []; buildReasons(); }
       state.down = false;
@@ -188,14 +211,23 @@
       }
       setStatus('');
     }).catch(function () {
-      state.down = true;
-    }).then(function () { state.loading = false; render(); });
+      if (gen === state.gen) state.down = true;
+    }).then(function () {
+      state.loading = false;
+      // A reset that arrived mid-request could not start its own; start it now.
+      if (gen !== state.gen) { refill(); return; }
+      // Looking only, a page can hold nothing new (cards already passed). The offset has moved on, so ask again.
+      if (look && locked && !state.queue.length && state.lookMore && !state.down) { refill(); return; }
+      render();
+    });
   }
 
   function resetDeck() {
-    state.queue = []; state.seen = {}; state.history = []; state.reasons = {};
+    state.gen += 1;
+    state.queue = []; state.seen = {}; state.history = []; state.reasons = {}; state.latest = {};
+    state.seed = newSeed(); state.offset = 0; state.lookMore = true; state.down = false;
     render();
-    return refill();
+    refill();
   }
 
   $('[data-category]').addEventListener('change', function (event) { state.category = event.target.value; resetDeck(); });
@@ -290,10 +322,21 @@
     $('[data-act="undo"]').disabled = !state.history.length;
   }
 
+  // Writes for one card run one after another, in the order they were asked for, so an undo can never
+  // overtake the answer it undoes and a new answer can never be erased by a late undo.
+  var chains = {};
+  function write(cardId, send) {
+    var next = (chains[cardId] || Promise.resolve()).then(send);
+    chains[cardId] = next.catch(function () {});
+    return next;
+  }
+
   // Send the top card off to one side, then paint what is under it.
+  // While it is leaving, no new answer is taken: the next one must be for a card the person can see on top.
   function leave(node, dir) {
-    var finish = function () { render(); if (state.queue.length < 6 && state.remaining > state.queue.length) refill(); };
+    var finish = function () { state.busy = false; if (state.queue.length < 6 && more()) refill(); render(); };
     if (node && !reduced()) {
+      state.busy = true;
       node.classList.remove('settle');
       node.classList.add('leave');
       node.style.transform = 'translate(' + dir * 140 + '%, 8%) rotate(' + dir * 14 + 'deg)';
@@ -306,7 +349,7 @@
   // Looking only: move on to the next card. Nothing is sent and nothing is saved.
   function skip(dir, fromNode) {
     var card = state.queue[0];
-    if (!card) return;
+    if (!card || state.busy) return;
     state.queue.shift();
     state.seen[card.id] = true;
     say(state.queue[0] ? 'Next: ' + state.queue[0].name : 'That is every card for now');
@@ -316,7 +359,7 @@
   function decide(vote, fromNode) {
     if (locked) { skip(vote === 'yes' ? 1 : -1, fromNode); return; }
     var card = state.queue[0];
-    if (!card) return;
+    if (!card || state.busy) return;
     var reasons = Object.keys(state.reasons).filter(function (r) { return state.reasons[r]; });
     state.queue.shift();
     state.seen[card.id] = true;
@@ -328,33 +371,44 @@
 
     leave(fromNode || $('.card.is-top', deckEl), vote === 'yes' ? 1 : -1);
 
+    var token = {};
+    state.latest[card.id] = token;
+    var voter = state.voter;
     state.inflight += 1;
-    api('/votes', { method: 'POST', write: true, body: { card_id: card.id, voter: state.voter, vote: vote, reasons: reasons } }).then(function () {
+    write(card.id, function () {
+      return api('/votes', { method: 'POST', write: true, body: { card_id: card.id, voter: voter, vote: vote, reasons: reasons } });
+    }).then(function () {
       state.inflight -= 1;
     }, function (err) {
       state.inflight -= 1;
+      // Undone or answered again since: that later step owns the card now.
+      if (state.latest[card.id] !== token) return;
       // Put the card back: an answer that was not saved has not been given.
       delete state.seen[card.id];
       state.history = state.history.filter(function (h) { return h.card.id !== card.id; });
       state.queue.unshift(card);
       state.remaining += 1;
       render();
-      if (err.status === 401) { state.pass = ''; store.del(KEY_PASS); showUnlock('The passcode has changed. Enter the new one to keep going.'); render(); }
+      if (err.status === 401) { state.pass = ''; store.del(KEY_PASS); showUnlock('The passcode has changed. Enter the new one to keep going.'); resetDeck(); }
       else setStatus(err.status === 429 ? 'Slow down a little: that answer was not saved.' : 'That answer was not saved. It is back on top of the deck.');
     });
   }
 
   function undo() {
-    if (locked) return;
+    if (locked || state.busy) return;
     var last = state.history.pop();
     if (!last) return;
+    state.latest[last.card.id] = {};
+    var voter = state.voter;
     delete state.seen[last.card.id];
     state.queue.unshift(last.card);
     state.remaining += 1;
     clearReasons();
     render();
     say('Brought back: ' + last.card.name);
-    api('/votes', { method: 'DELETE', write: true, body: { card_id: last.card.id, voter: state.voter } }).catch(function () {
+    write(last.card.id, function () {
+      return api('/votes', { method: 'DELETE', write: true, body: { card_id: last.card.id, voter: voter } });
+    }).catch(function () {
       setStatus('The earlier answer could not be removed. Answer this card again to replace it.');
     });
   }
@@ -423,13 +477,21 @@
   }
 
   // ---- library -------------------------------------------------------------
+  var librarySeq = 0;
   function loadLibrary() {
     var grid = $('[data-library]');
     var status = $('[data-lib-status]');
-    var mine = $('[data-lib-mine]').checked && state.voter;
+    var seq = ++librarySeq;   // only the newest request may paint
+    var mine = $('[data-lib-mine]').checked;
+    if (mine && !cleanVoter(state.voter)) {
+      grid.textContent = '';
+      status.textContent = 'Unlock voting on the Swipe tab first. Your own yeses show here after that.';
+      return;
+    }
     var query = '?category=' + encodeURIComponent($('[data-lib-category]').value) + (mine ? '&voter=' + encodeURIComponent(state.voter) : '');
     status.textContent = 'Loading.';
     api('/library' + query).then(function (data) {
+      if (seq !== librarySeq) return;
       grid.textContent = '';
       data.cards.forEach(function (card) {
         var href = httpsOnly(card.url);
@@ -444,7 +506,7 @@
         grid.appendChild(tile);
       });
       status.textContent = data.cards.length ? '' : 'Nothing here yet. A yes on the Swipe tab puts a design in the library.';
-    }).catch(function () { status.textContent = 'The vote store is not answering.'; });
+    }).catch(function () { if (seq === librarySeq) status.textContent = 'The vote store is not answering.'; });
   }
   $('[data-lib-category]').addEventListener('change', loadLibrary);
   $('[data-lib-mine]').addEventListener('change', loadLibrary);

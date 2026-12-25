@@ -115,6 +115,42 @@ test('a vote is stored, leaves the deck, can be changed and can be undone', asyn
   assert.equal(back.data.remaining, back.data.total);
 });
 
+test('a seed gives a fixed shuffle that pages through every card exactly once', async () => {
+  const total = (await read(await call('GET', '/deck?limit=1'))).data.total;
+  const walk = async (seed) => {
+    const ids = [];
+    for (let offset = 0; offset < total + 60; offset += 60) {
+      const page = await read(await call('GET', `/deck?limit=60&seed=${seed}&offset=${offset}`));
+      ids.push(...page.data.cards.map((c) => c.id));
+      if (!page.data.cards.length) break;
+    }
+    return ids;
+  };
+  const a = await walk(7919);
+  assert.equal(a.length, total, 'every card is reached');
+  assert.equal(new Set(a).size, total, 'no card is repeated');
+  assert.deepEqual(await walk(7919), a, 'the same seed gives the same order');
+  assert.notDeepEqual(await walk(104729), a, 'another seed gives another order');
+});
+
+test('"only my yeses" narrows the library but still counts everyone', async () => {
+  const [mine, shared] = ['21st:shadcnspace/hero-01', (await read(await call('GET', '/deck?category=pricing-section&limit=1'))).data.cards[0].id];
+  const vote = (card_id, voter, v) => call('POST', '/votes', { pass: PASS, body: { card_id, voter, vote: v } });
+  await vote(shared, 'ridge', 'yes');
+  await vote(shared, 'curtis', 'no');
+  await vote(mine, 'curtis', 'yes');
+
+  const ridge = await read(await call('GET', '/library?voter=ridge'));
+  assert.deepEqual(ridge.data.cards.map((c) => c.id), [shared], 'only cards ridge said yes to');
+  assert.deepEqual([ridge.data.cards[0].yes, ridge.data.cards[0].no], [1, 1], 'tallies include the other voter');
+  const curtis = await read(await call('GET', '/library?voter=curtis'));
+  assert.deepEqual(curtis.data.cards.map((c) => c.id), [mine], "a card curtis said no to is not one of curtis's yeses");
+
+  for (const [id, voter] of [[shared, 'ridge'], [shared, 'curtis'], [mine, 'curtis']]) {
+    await call('DELETE', '/votes', { pass: PASS, body: { card_id: id, voter } });
+  }
+});
+
 test('bad votes are rejected with a clear status', async () => {
   const post = (body) => call('POST', '/votes', { pass: PASS, body });
   assert.equal((await post({ card_id: 'x', voter: 'ridge', vote: 'maybe' })).status, 400);
@@ -166,6 +202,8 @@ test('new cards can be added, validated and re-imported safely', async () => {
 test('voter labels are normalized and summarize() ignores thin evidence', () => {
   assert.equal(cleanVoter('  Curtis   C. <b> '), 'curtis c b');
   assert.equal(cleanVoter(null), '');
+  assert.equal(cleanVoter('  José 李 '), 'josé 李', 'names in any script are kept');
+  assert.equal(cleanVoter('...'), '', 'punctuation alone is not a name');
   const s = summarize([{ category: 'hero', tags: '["hero","glass"]', yes: 2, no: 0 }], []);
   assert.deepEqual(s.leans_toward, [], 'two votes is not a lean');
   assert.equal(s.tags[0].tag, 'glass');
