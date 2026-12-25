@@ -204,6 +204,22 @@ test('new cards can be added, validated and re-imported safely', async () => {
   assert.equal(row.category, 'pricing-section');
   assert.deepEqual(JSON.parse(row.tags), ['pricing-section', 'minimal']);
 
+  // The link is the identity: a re-import with a new name or author updates the same card and keeps its votes.
+  await call('POST', '/votes', { pass: PASS, body: { card_id: row.id, voter: 'ridge', vote: 'yes' } });
+  await call('POST', '/cards', { pass: PASS, body: { cards: [{ ...good, name: 'Quieter pricing table', author: 'someone-else' }, { ...good, name: 'Sent twice in one call' }] } });
+  const renamed = await env.DB.prepare("SELECT id, name FROM cards WHERE url = 'https://example.com/a'").all();
+  assert.equal(renamed.results.length, 1, 'still one card for that link');
+  assert.equal(renamed.results[0].id, row.id, 'under the id it already had');
+  const kept1 = await env.DB.prepare('SELECT COUNT(*) AS n FROM votes WHERE card_id = ?1').bind(row.id).first();
+  assert.equal(kept1.n, 1, 'and its vote is still there');
+  // A seeded card re-imported without its seed id is matched by its link, not duplicated.
+  const seeded = await env.DB.prepare("SELECT id, url, preview, category FROM cards WHERE source = '21st.dev' LIMIT 1").first();
+  const before = (await env.DB.prepare('SELECT COUNT(*) AS n FROM cards').first()).n;
+  await call('POST', '/cards', { pass: PASS, body: { cards: [{ name: 'Renamed upstream', url: seeded.url, preview: seeded.preview, category: seeded.category, source: '21st.dev' }] } });
+  assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM cards').first()).n, before);
+  assert.equal((await env.DB.prepare('SELECT name FROM cards WHERE id = ?1').bind(seeded.id).first()).name, 'Renamed upstream');
+  await call('DELETE', '/votes', { pass: PASS, body: { card_id: row.id, voter: 'ridge' } });
+
   // Names that reduce to the same slug (other scripts, or a long shared beginning) must stay separate cards.
   const long = 'A very long component name that keeps going well past the slug limit';
   const twins = [

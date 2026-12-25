@@ -108,8 +108,8 @@ curl -sS https://wrld.design/tinder/api/cards \
 ```
 
 Each card needs a name, an `https` link, an `https` preview image and a category. Cards that miss one are listed
-under `skipped` in the answer. A card sent without an `id` gets one built from its source, author, name and a
-short hash of its link, so the same link always updates the same card and two designs never share an id.
+under `skipped` in the answer. The link is a card's identity: a card sent without an `id` updates the card that already has
+that link (votes stay with it), and only a link the deck has never seen gets a new id.
 
 **From the full 21st catalog.** The seed came from public category pages, 16 designs a page. Searching the whole
 catalog needs a 21st API key (`API_KEY_21ST`, free at <https://21st.dev/mcp>). With the key in place, search
