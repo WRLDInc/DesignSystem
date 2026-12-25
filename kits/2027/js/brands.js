@@ -44,13 +44,17 @@
     e.target.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
   });
   box.addEventListener('focusout', (e) => { if (!box.contains(e.relatedTarget)) settle(null); });
+  // A click can land on the moving copy of a logo. The keyboard carries on from its twin in the real list, never from the copy.
+  const real = (b) => stops.includes(b) ? b : stops.find((s) => s.dataset.note === b.dataset.note) || b;
   box.addEventListener('keydown', (e) => {
-    if (e.key !== 'Tab' || !open || !stops.includes(open.btn)) return;
-    const link = open.note.querySelector('a'), to = e.target === open.btn && !e.shiftKey ? link : e.target === link ? (e.shiftKey ? open.btn : stops[stops.indexOf(open.btn) + 1]) : null;
+    if (e.key !== 'Tab' || !open) return;
+    const { btn, note } = open, at = real(btn), link = note.querySelector('a');
+    if (e.target === link && e.shiftKey) { e.preventDefault(); at.focus({ preventScroll: true }); show(at); return; }
+    const to = e.shiftKey ? null : e.target === btn ? link : e.target === link ? stops[stops.indexOf(at) + 1] : null;
     if (to) { e.preventDefault(); to.focus({ preventScroll: true }); }
   });
   box.addEventListener('focusout', (e) => { if (open && !open.note.contains(e.relatedTarget) && e.relatedTarget !== open.btn) later(close, 150); });
   box.addEventListener('focusin', (e) => { if (open?.note.contains(e.target)) clearTimeout(timer); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { const b = open.btn; close(); b.focus({ preventScroll: true }); } });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { const b = real(open.btn), here = box.contains(document.activeElement); close(); if (here) b.focus({ preventScroll: true }); } });
   addEventListener('pointerdown', (e) => { if (open && !open.note.contains(e.target) && !e.target.closest('[data-note]')) close(); });
 })();

@@ -340,7 +340,7 @@ html:has(.k27.k27){scroll-behavior:auto}
 :root:not([data-theme=dark]) .k27.k27 .printed{background:var(--bg)}
 :root:not([data-theme=dark]) .k27.k27 .printed::before,:root:not([data-theme=dark]) .k27.k27 .printed::after{content:none}
 :root:not([data-theme=dark]) .k27.k27 .printed .px{--wash:1;--px:#b9b9c1;--px2:#2b95f6;--px3:#22b8cf;--px4:#8f7cf0}
-.k27.k27 .brands{border-block:1px solid var(--line);position:relative}
+.k27.k27 .brands{border-block:1px solid var(--line);position:relative;scroll-margin-top:76px}
 .k27.k27 .bframe{border-inline:1px solid var(--line);display:flex;flex-direction:column;align-items:center;overflow:clip}
 .k27.k27 .brow{display:flex;gap:1px;width:max-content;flex-shrink:0}
 .k27.k27 .brow ul{display:flex;gap:1px;flex-shrink:0;list-style:none;margin:0;padding:0;animation:brand 132s linear -11s infinite;will-change:transform}
@@ -629,3 +629,7 @@ html:has(.k27.k27){scroll-behavior:auto}
 .k27.k27 .slabs h2 span{display:inline}
 }
 [data-motion=off] .k27.k27 .aiq::before,[data-motion=off] .k27.k27 .aiq.in .wire .pulse{animation-play-state:paused}
+[data-motion=off] .k27.k27 .wire svg{transition:none;clip-path:none!important}
+@media(hover:none) and (pointer:coarse){
+.k27.k27 .aiq::before{animation:none}
+}
