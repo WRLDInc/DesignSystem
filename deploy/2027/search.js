@@ -25,7 +25,7 @@
   var narrow = window.matchMedia('(max-width: 600px)');
   function drawer(root) {
     if (!root) return;
-    adopt(root, '@media (max-width:600px){.chat-page-container{position:relative}.chat-sidebar{position:absolute;top:0;bottom:0;left:0;z-index:2;width:min(280px,84%);min-width:0;box-shadow:var(--search-snippet-shadow-lg)}.chat-sidebar.collapsed{width:0;min-width:0;box-shadow:none}.chat-main{width:100%;min-width:0}}');
+    adopt(root, '@media (max-width:600px){.chat-page-container{position:relative}.chat-sidebar{position:absolute;top:0;bottom:0;left:0;z-index:2;width:min(280px,84%);min-width:0;box-shadow:var(--search-snippet-shadow-lg)}.chat-sidebar.collapsed{width:0;min-width:0;box-shadow:none;visibility:hidden}.chat-main{width:100%;min-width:0}}');
     function expanded() { var s = root.querySelector('.chat-sidebar'); return !!s && !s.classList.contains('collapsed'); }
     function collapse() { if (narrow.matches && expanded()) { var b = root.querySelector('.toggle-sidebar-button'); if (b) b.click(); } }
     collapse(); narrow.addEventListener && narrow.addEventListener('change', collapse);

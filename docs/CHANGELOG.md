@@ -15,7 +15,8 @@ All notable changes to the WRLD Design System are documented here. This project 
 
 - **wrld.design/2027.** The proposed homepage, live beside the current one for review and kept out of search with
   `noindex`. The site now serves `fonts/woff2/` and `kits/2027/`. It carries the WRLD.AI search dialog from the current
-  homepage, opened from the menu or with ⌘K.
+  homepage, opened from the menu or with ⌘K. As on that homepage, it returns results only once `wrld.design` is an
+  allowed site on the search service (`docs/AI_SEARCH_AGENTS.md`, 3.3).
 
 - **Deployment requirements and baseline log.** `docs/DEPLOYMENT_REQUIREMENTS.md` sets what every public WRLD site
   ships with. R1 is the HubSpot embed code (portal `4824142`), verbatim, once in the shared layout, with rules for

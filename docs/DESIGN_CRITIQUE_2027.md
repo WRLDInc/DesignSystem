@@ -89,8 +89,10 @@ axe-core reports no failures on the four pages themselves. The chat widget's own
    than the hero does, and hold the score at 85.
 3. **Choose one scroll cue and one light hero for wrld.tech.** Done: the falling chevron and the printed dots. The other
    two cues, their script and the review panel are gone.
-4. **Finish each page before it replaces a homepage.** Done: search on wrld.tech and wrld.design, and
-   the live demos on WRLD.AI. Still to do on all four, on the day: lift `noindex` and add the page to the sitemap.
+4. **Finish each page before it replaces a homepage.** Done: search on wrld.tech, and the live demos on WRLD.AI. The
+   search dialog is on wrld.design too, but it answers "could not complete your search" there, as it does on the current
+   homepage, until `wrld.design` is on the search service's list of allowed sites (`docs/AI_SEARCH_AGENTS.md`, 3.3).
+   Still to do on all four, on the day: lift `noindex` and add the page to the sitemap.
 
 ---
 
