@@ -354,10 +354,23 @@
     }
   }
 
+  // An answer must be for the card the person is looking at. While a card is being dragged, only its own
+  // release may answer (keys and buttons wait). And if the queue changed under a drag, say because an earlier
+  // answer failed and came back on top, the released card is no longer the top one: put it back and repaint.
+  function mayAnswer(card, fromNode) {
+    if (!card || state.busy) return false;
+    if (!fromNode) return !state.dragging;
+    if (fromNode.dataset.id === card.id) return true;
+    fromNode.classList.add('settle');
+    fromNode.style.transform = '';
+    render();
+    return false;
+  }
+
   // Looking only: move on to the next card. Nothing is sent and nothing is saved.
   function skip(dir, fromNode) {
     var card = state.queue[0];
-    if (!card || state.busy) return;
+    if (!mayAnswer(card, fromNode)) return;
     state.queue.shift();
     state.seen[card.id] = true;
     say(state.queue[0] ? 'Next: ' + state.queue[0].name : 'That is every card for now');
@@ -367,7 +380,7 @@
   function decide(vote, fromNode) {
     if (locked) { skip(vote === 'yes' ? 1 : -1, fromNode); return; }
     var card = state.queue[0];
-    if (!card || state.busy) return;
+    if (!mayAnswer(card, fromNode)) return;
     var reasons = Object.keys(state.reasons).filter(function (r) { return state.reasons[r]; });
     state.queue.shift();
     state.seen[card.id] = true;
@@ -399,7 +412,7 @@
   }
 
   function undo() {
-    if (locked || state.busy) return;
+    if (locked || state.busy || state.dragging) return;
     var last = state.history.pop();
     if (!last) return;
     state.latest[last.card.id] = {};

@@ -198,10 +198,26 @@ test('new cards can be added, validated and re-imported safely', async () => {
   assert.equal(first.data.skipped.length, 1);
   const again = await read(await call('POST', '/cards', { pass: PASS, body: { cards: [good] } }));
   assert.equal(again.data.saved, 1);
-  const row = await env.DB.prepare("SELECT COUNT(*) AS n, MAX(tags) AS tags, MAX(category) AS category FROM cards WHERE id = 'manual:wrld/quiet-pricing-table'").first();
-  assert.equal(row.n, 1);
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n, MAX(id) AS id, MAX(tags) AS tags, MAX(category) AS category FROM cards WHERE url = 'https://example.com/a'").first();
+  assert.equal(row.n, 1, 'the same link imported twice is one card');
+  assert.match(row.id, /^manual:wrld\/quiet-pricing-table-[0-9a-f]{10}$/);
   assert.equal(row.category, 'pricing-section');
   assert.deepEqual(JSON.parse(row.tags), ['pricing-section', 'minimal']);
+
+  // Names that reduce to the same slug (other scripts, or a long shared beginning) must stay separate cards.
+  const long = 'A very long component name that keeps going well past the slug limit';
+  const twins = [
+    { name: '你好', url: 'https://example.com/hello' },
+    { name: '再见', url: 'https://example.com/bye' },
+    { name: long + ' one', url: 'https://example.com/long-1' },
+    { name: long + ' two', url: 'https://example.com/long-2' },
+  ].map((c) => ({ ...c, source: 'manual', author: 'wrld', preview: 'https://example.com/p.png', category: 'hero' }));
+  const saved = await read(await call('POST', '/cards', { pass: PASS, body: { cards: twins } }));
+  assert.equal(saved.data.saved, 4);
+  const kept = await env.DB.prepare("SELECT id, name FROM cards WHERE url LIKE 'https://example.com/%' AND url <> 'https://example.com/a' ORDER BY url").all();
+  assert.equal(kept.results.length, 4, 'four links, four cards');
+  assert.equal(new Set(kept.results.map((r) => r.id)).size, 4);
+  assert.deepEqual(kept.results.map((r) => r.name).sort(), twins.map((c) => c.name).sort(), 'no card took over another');
 });
 
 test('voter labels are normalized and summarize() ignores thin evidence', () => {

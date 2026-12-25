@@ -68,6 +68,12 @@ const parseList = (text) => {
   }
 };
 
+/** First 10 hex characters of a SHA-256: enough to tell one design's link from another's in a generated id. */
+async function shortHash(text) {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return [...bytes.slice(0, 5)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** Compare two strings without leaking where they differ: hash both, then XOR every byte. */
 async function sameSecret(given, expected) {
   const enc = new TextEncoder();
@@ -309,6 +315,12 @@ async function taste(env) {
 // ---------------------------------------------------------------------------
 // POST /cards: how the deck grows. Up to 200 cards a call; a card whose id
 // already exists is updated, so a rerun of the same import is safe.
+//
+// A card sent without an id gets one built from its source, author and name
+// plus a short hash of its link. The link is what makes a design itself, so
+// two designs never share a generated id (names in other scripts, or long
+// names with the same beginning, would otherwise collide and one would take
+// over the other's votes), and the same link always gets the same id.
 // ---------------------------------------------------------------------------
 async function addCards(request, env) {
   const refused = await refuseWrite(request, env);
@@ -321,18 +333,20 @@ async function addCards(request, env) {
   const now = new Date().toISOString();
   const statements = [];
   const skipped = [];
-  body.cards.forEach((raw, index) => {
+  for (const [index, raw] of body.cards.entries()) {
     const name = cleanText(raw?.name, 120);
     const url = httpsUrl(raw?.url);
     const preview = httpsUrl(raw?.preview);
     const category = slug(raw?.category);
     if (!name || !url || !preview || !category) {
       skipped.push({ index, reason: 'needs name, https url, https preview and category' });
-      return;
+      continue;
     }
     const source = cleanText(raw.source, 40) || 'manual';
     const author = cleanText(raw.author, 80);
-    const id = cleanText(raw.id, 200) || `${slug(source)}:${slug(author) || 'unknown'}/${slug(name)}`;
+    const id =
+      cleanText(raw.id, 200) ||
+      `${slug(source) || 'manual'}:${slug(author) || 'unknown'}/${[slug(name), await shortHash(url)].filter(Boolean).join('-')}`;
     const tags = [...new Set([category, ...(Array.isArray(raw.tags) ? raw.tags.map(slug).filter(Boolean) : [])])].slice(0, 12);
     statements.push(
       env.DB.prepare(
@@ -343,7 +357,7 @@ async function addCards(request, env) {
            likes = excluded.likes, active = 1`
       ).bind(id, source, name, author, url, preview, category, JSON.stringify(tags), cleanText(raw.likes, 12), now)
     );
-  });
+  }
   if (statements.length) await env.DB.batch(statements);
   return json({ ok: true, saved: statements.length, skipped });
 }
