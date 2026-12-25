@@ -24,7 +24,9 @@
     open = { btn, note, row };
   };
   // With motion off the rows scroll by hand, so they take focus.
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) box.querySelectorAll('.brow').forEach((row) => { row.tabIndex = 0; });
+  const still = window.WRLD_STILL || matchMedia('(prefers-reduced-motion: reduce)');
+  const byHand = () => box.querySelectorAll('.brow').forEach((row) => { if (still.matches) row.tabIndex = 0; else { row.removeAttribute('tabindex'); row.scrollLeft = 0; } });
+  still.addEventListener('change', byHand); byHand();
   const later = (f, ms) => { clearTimeout(timer); timer = setTimeout(f, ms); };
   box.querySelectorAll('[data-note]').forEach((btn) => {
     btn.addEventListener('mouseenter', () => later(() => show(btn), 350));

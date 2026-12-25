@@ -58,7 +58,7 @@ const menus = data.items.flatMap((i) => ('links' in i ? [i] : []));
 	</div>
 	<div class="drawer" id="drawer" hidden>
 		{data.items.map((i) => ('links' in i
-			? <details><summary>{i.label}<Icon name="chevron-down" size={18} /></summary>{i.links.map((l) => <a class="nl" href={l.href}><span class="nl-i"><Icon name={l.icon} size={20} /></span><span><b>{l.label}</b><small>{l.text}</small></span></a>)}</details>
+			? <details><summary>{i.label}<Icon name="chevron-down" size={18} /></summary>{i.links.map((l) => <a class="nl" href={l.href}><span class="nl-i"><Icon name={l.icon} size={20} /></span><span><b>{l.label}</b><small>{l.text}</small></span></a>)}<a class="tlink dcta" href={i.card.href}>{i.card.cta}</a></details>
 			: <a class="dtop" href={i.href}>{i.label}</a>
 		))}
 		<div class="drawer-end">
