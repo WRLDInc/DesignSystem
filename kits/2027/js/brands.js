@@ -45,8 +45,11 @@
   });
   box.addEventListener('focusout', (e) => { if (!box.contains(e.relatedTarget)) settle(null); });
   box.addEventListener('keydown', (e) => {
-    if (e.key !== 'Tab' || !open || !stops.includes(open.btn)) return;
-    const link = open.note.querySelector('a'), to = e.target === open.btn && !e.shiftKey ? link : e.target === link ? (e.shiftKey ? open.btn : stops[stops.indexOf(open.btn) + 1]) : null;
+    if (e.key !== 'Tab' || !open) return;
+    // A click can land on the moving copy of a logo. Tab then carries on from its twin in the real list.
+    const at = stops.includes(open.btn) ? open.btn : stops.find((s) => s.dataset.note === open.btn.dataset.note);
+    if (!at) return;
+    const link = open.note.querySelector('a'), to = e.target === open.btn && !e.shiftKey ? link : e.target === link ? (e.shiftKey ? open.btn : stops[stops.indexOf(at) + 1]) : null;
     if (to) { e.preventDefault(); to.focus({ preventScroll: true }); }
   });
   box.addEventListener('focusout', (e) => { if (open && !open.note.contains(e.relatedTarget) && e.relatedTarget !== open.btn) later(close, 150); });
