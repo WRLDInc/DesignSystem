@@ -133,6 +133,7 @@ select:hover, input:hover { border-color: var(--wrld-fg-subtle); }
 .tile .shot { flex: none; aspect-ratio: 16 / 10; }
 .tile .meta { padding: var(--wrld-space-3) var(--wrld-space-4) var(--wrld-space-4); gap: var(--wrld-space-1); }
 .tile h3 { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn.more { align-self: center; }
 .tally { font: 400 0.75rem/1.4 var(--wrld-font-mono); color: var(--wrld-fg-muted); }
 
 /* Taste */

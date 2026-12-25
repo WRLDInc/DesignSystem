@@ -70,7 +70,7 @@ All under `/tinder/api`. Responses are JSON and never cached. Reads are public. 
 | Method and path | Passcode | What it returns or does |
 | --- | --- | --- |
 | `GET /deck?voter=&category=&limit=` | no | Cards this voter has not judged, in random order, plus counts and the category list. Add `seed=` (1 to 1000002) and `offset=` for a fixed shuffle that can be paged; the look-only view uses it to reach every card once. |
-| `GET /library?category=&voter=` | no | Cards with at least one yes, most agreed-on first. `voter=` keeps only that voter's yeses; tallies still count everyone. |
+| `GET /library?category=&voter=` | no | Cards with at least one yes, most agreed-on first. `voter=` keeps only that voter's yeses; tallies still count everyone. Paged with `limit=` (60 by default, 120 at most) and `offset=`; `more` says whether another page exists. |
 | `GET /taste` | no | Totals, yes rate by category and trait, reasons, `leans_toward`, `leans_away`, top cards. |
 | `POST /session` | yes | Checks a passcode before the first swipe. |
 | `POST /votes` | yes | `{card_id, voter, vote: "yes" or "no", reasons: []}`. A second vote on the same card replaces the first. |
@@ -85,7 +85,8 @@ Letters and digits in any script are kept, along with spaces, `_` and `-`; a nam
 `/tinder/api/taste` is the copy meant for agents and for design decisions.
 
 - `yes_rate` is yeses divided by all answers for that category or trait.
-- `leans_toward` lists categories and traits with a yes rate of 0.65 or more **and** at least five answers.
+- `leans_toward` lists categories and traits with a yes rate of 0.65 or more **and** at least five answers. The
+  exact share decides, not the rounded `yes_rate` shown.
 - `leans_away` lists those at 0.3 or less, with the same five-answer floor.
 - Traits (`glass`, `gradient`, `motion`, `minimal` and so on) are read from each card's name when the seed is
   built, so they are a rough signal. The reasons people tap while swiping are the stronger one.

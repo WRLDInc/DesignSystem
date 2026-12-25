@@ -206,11 +206,15 @@ async function vote(request, env) {
 // ---------------------------------------------------------------------------
 // GET /library: everything with at least one yes, most agreed-on first.
 // ?voter= narrows the list to cards that voter said yes to. The tallies and
-// the order still count everyone's votes.
+// the order still count everyone's votes. Paged: ?limit= (60 by default, 120
+// at most) and ?offset=; "more" says whether another page exists.
 // ---------------------------------------------------------------------------
 async function library(url, env) {
   const category = slug(url.searchParams.get('category'));
   const voter = cleanVoter(url.searchParams.get('voter'));
+  const limit = intParam(url, 'limit', 1, 120, 60);
+  const offset = intParam(url, 'offset', 0, 1000000, 0);
+  // One row more than asked for tells us whether another page exists.
   const rows = await env.DB.prepare(
     `SELECT c.*, SUM(CASE WHEN v.vote = 1 THEN 1 ELSE 0 END) AS yes,
             SUM(CASE WHEN v.vote = -1 THEN 1 ELSE 0 END) AS no, MAX(v.updated_at) AS last_vote
@@ -218,12 +222,13 @@ async function library(url, env) {
       WHERE c.active = 1 AND (?1 = '' OR c.category = ?1)
         AND (?2 = '' OR EXISTS (SELECT 1 FROM votes m WHERE m.card_id = c.id AND m.voter = ?2 AND m.vote = 1))
       GROUP BY c.id HAVING yes > 0
-      ORDER BY yes DESC, no ASC, last_vote DESC LIMIT 300`
+      ORDER BY yes DESC, no ASC, last_vote DESC, c.id LIMIT ?3 OFFSET ?4`
   )
-    .bind(category, voter)
+    .bind(category, voter, limit + 1, offset)
     .all();
   return json({
-    cards: rows.results.map((row) => ({ ...cardOut(row), yes: row.yes, no: row.no, last_vote: row.last_vote })),
+    cards: rows.results.slice(0, limit).map((row) => ({ ...cardOut(row), yes: row.yes, no: row.no, last_vote: row.last_vote })),
+    more: rows.results.length > limit,
   });
 }
 
@@ -262,14 +267,16 @@ export function summarize(rows, reasonRows) {
   const categories = list(byCategory, 'category');
   const tags = list(byTag, 'tag');
   // A lean needs enough votes to mean something: five or more on that category or tag.
+  // The thresholds use the exact share, not the rounded yes_rate: 11 of 17 is under 65%.
   const enough = (item) => item.votes >= 5;
+  const share = (item) => item.yes / item.votes;
   const name = (item) => item.category || item.tag;
   return {
     categories,
     tags,
     reasons,
-    leans_toward: [...categories, ...tags].filter((i) => enough(i) && i.yes_rate >= 0.65).map(name),
-    leans_away: [...categories, ...tags].filter((i) => enough(i) && i.yes_rate <= 0.3).map(name),
+    leans_toward: [...categories, ...tags].filter((i) => enough(i) && share(i) >= 0.65).map(name),
+    leans_away: [...categories, ...tags].filter((i) => enough(i) && share(i) <= 0.3).map(name),
   };
 }
 

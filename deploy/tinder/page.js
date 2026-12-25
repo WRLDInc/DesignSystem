@@ -41,7 +41,6 @@
     pass: store.get(KEY_PASS),
     queue: [],          // cards waiting, top first
     seen: {},           // ids judged in this visit, so a refill never repeats one
-    inflight: 0,        // answers sent but not yet confirmed
     history: [],        // [{card, vote}] for undo
     remaining: 0,
     total: 0,
@@ -51,6 +50,8 @@
     loading: false,
     gen: 0,             // goes up when the deck is reset; a reply to an older request is dropped
     busy: false,        // a card is on its way out; the next answer waits for the card under it
+    dragging: false,    // a card is under a finger or the mouse
+    repaint: false,     // a repaint was held back for one of the two above
     seed: newSeed(),    // looking only: a fixed shuffle to page through, since nothing is saved
     offset: 0,
     lookMore: true,
@@ -97,7 +98,7 @@
   function show(view) {
     $$('.tab').forEach(function (tab) { tab.setAttribute('aria-pressed', String(tab.dataset.view === view)); });
     $$('[data-panel]').forEach(function (panel) { panel.hidden = panel.dataset.panel !== view; });
-    if (view === 'library') loadLibrary();
+    if (view === 'library') loadLibrary(false);
     if (view === 'taste') loadTaste();
   }
   $$('.tab').forEach(function (tab) { tab.addEventListener('click', function () { show(tab.dataset.view); }); });
@@ -188,7 +189,9 @@
     var gen = state.gen, look = locked;
     var query = '?category=' + encodeURIComponent(state.category) + '&limit=24' +
       (look ? '&seed=' + state.seed + '&offset=' + state.offset : '&voter=' + encodeURIComponent(state.voter));
-    api('/deck' + query).then(function (data) {
+    // Let answers already sent land first, so the store's count of what is left needs no correcting here.
+    var settled = look ? Promise.resolve() : Promise.all(Object.keys(chains).map(function (id) { return chains[id]; }));
+    settled.then(function () { return api('/deck' + query); }).then(function (data) {
       if (gen !== state.gen) return;   // the category or the voter changed while this was on its way
       var have = {};
       state.queue.forEach(function (c) { have[c.id] = true; });
@@ -200,8 +203,9 @@
         state.offset += data.cards.length;
         state.lookMore = data.cards.length > 0 && state.offset < data.total;
       }
-      // Answers still on their way to the store are not in the store's count yet.
-      state.remaining = Math.max(data.remaining - state.inflight, state.queue.length);
+      // An answer given while this request was out may or may not be in the store's count. Keep the store's
+      // number: at worst it is briefly high, which costs one extra refill and never hides the last card.
+      state.remaining = Math.max(data.remaining, state.queue.length);
       if (!state.reasonList.length) { state.reasonList = data.reasons || []; buildReasons(); }
       state.down = false;
       if (!state.ready) {
@@ -224,7 +228,8 @@
 
   function resetDeck() {
     state.gen += 1;
-    state.queue = []; state.seen = {}; state.history = []; state.reasons = {}; state.latest = {};
+    state.queue = []; state.seen = {}; state.history = []; state.latest = {};
+    clearReasons();
     state.seed = newSeed(); state.offset = 0; state.lookMore = true; state.down = false;
     render();
     refill();
@@ -297,6 +302,9 @@
   }
 
   function render() {
+    // Repainting replaces the card nodes. Under a finger that would drop the drag, so wait for it to end.
+    if (state.dragging || state.busy) { state.repaint = true; return; }
+    state.repaint = false;
     deckEl.textContent = '';
     var top = state.queue.slice(0, 3);
     if (!top.length) {
@@ -374,13 +382,9 @@
     var token = {};
     state.latest[card.id] = token;
     var voter = state.voter;
-    state.inflight += 1;
     write(card.id, function () {
       return api('/votes', { method: 'POST', write: true, body: { card_id: card.id, voter: voter, vote: vote, reasons: reasons } });
-    }).then(function () {
-      state.inflight -= 1;
-    }, function (err) {
-      state.inflight -= 1;
+    }).then(null, function (err) {
       // Undone or answered again since: that later step owns the card now.
       if (state.latest[card.id] !== token) return;
       // Put the card back: an answer that was not saved has not been given.
@@ -449,6 +453,7 @@
         // Let a mostly vertical move scroll the page instead of dragging the card.
         if (Math.abs(dx) < 8 || Math.abs(dy) > Math.abs(dx)) return;
         node.classList.add('is-dragging');
+        state.dragging = true;
         try { node.setPointerCapture(pointer); } catch (e) {}
       }
       var dt = event.timeStamp - lastT;
@@ -465,34 +470,47 @@
       var dragging = node.classList.contains('is-dragging');
       node.classList.remove('is-dragging');
       if (!dragging) return;
+      state.dragging = false;
+      // Speed only counts as a fling if the pointer was still moving when it let go.
+      if (event.timeStamp - lastT > 120) speed = 0;
       var far = Math.abs(dx) > node.offsetWidth * 0.32;
       var fast = Math.abs(speed) > 0.6 && Math.abs(dx) > 40;
-      if (event.type !== 'pointercancel' && (far || fast)) { decide(dx > 0 ? 'yes' : 'no', node); return; }
+      if (event.type === 'pointerup' && (far || fast)) { decide(dx > 0 ? 'yes' : 'no', node); return; }
       node.classList.add('settle');
       node.style.transform = '';
       yes.style.opacity = 0; no.style.opacity = 0;
+      if (state.repaint) setTimeout(render, 220);   // a refill landed mid-drag; paint it once the card is back
     };
     node.addEventListener('pointerup', end);
     node.addEventListener('pointercancel', end);
+    // No lostpointercapture handler: on touch, taking capture fires one straight away, which would end the drag.
   }
 
   // ---- library -------------------------------------------------------------
+  var LIBRARY_PAGE = 60;
   var librarySeq = 0;
-  function loadLibrary() {
+  var libraryShown = 0;   // how many cards the store has handed over for the current filter
+  // append: add the next page under what is there. Otherwise start the list again for the current filter.
+  function loadLibrary(append) {
     var grid = $('[data-library]');
     var status = $('[data-lib-status]');
+    var moreBtn = $('[data-lib-more]');
     var seq = ++librarySeq;   // only the newest request may paint
     var mine = $('[data-lib-mine]').checked;
+    if (!append) { libraryShown = 0; moreBtn.hidden = true; }
     if (mine && !cleanVoter(state.voter)) {
       grid.textContent = '';
       status.textContent = 'Unlock voting on the Swipe tab first. Your own yeses show here after that.';
       return;
     }
-    var query = '?category=' + encodeURIComponent($('[data-lib-category]').value) + (mine ? '&voter=' + encodeURIComponent(state.voter) : '');
+    var query = '?category=' + encodeURIComponent($('[data-lib-category]').value) + (mine ? '&voter=' + encodeURIComponent(state.voter) : '') +
+      '&limit=' + LIBRARY_PAGE + '&offset=' + libraryShown;
     status.textContent = 'Loading.';
+    moreBtn.disabled = true;
     api('/library' + query).then(function (data) {
       if (seq !== librarySeq) return;
-      grid.textContent = '';
+      if (!append) grid.textContent = '';
+      libraryShown += data.cards.length;
       data.cards.forEach(function (card) {
         var href = httpsOnly(card.url);
         if (!href) return;
@@ -505,11 +523,18 @@
         tile.appendChild(meta);
         grid.appendChild(tile);
       });
-      status.textContent = data.cards.length ? '' : 'Nothing here yet. A yes on the Swipe tab puts a design in the library.';
-    }).catch(function () { if (seq === librarySeq) status.textContent = 'The vote store is not answering.'; });
+      moreBtn.hidden = !data.more;
+      moreBtn.disabled = false;
+      status.textContent = libraryShown ? '' : 'Nothing here yet. A yes on the Swipe tab puts a design in the library.';
+    }).catch(function () {
+      if (seq !== librarySeq) return;
+      moreBtn.disabled = false;
+      status.textContent = 'The vote store is not answering.';
+    });
   }
-  $('[data-lib-category]').addEventListener('change', loadLibrary);
-  $('[data-lib-mine]').addEventListener('change', loadLibrary);
+  $('[data-lib-category]').addEventListener('change', function () { loadLibrary(false); });
+  $('[data-lib-mine]').addEventListener('change', function () { loadLibrary(false); });
+  $('[data-lib-more]').addEventListener('click', function () { loadLibrary(true); });
 
   // ---- taste ---------------------------------------------------------------
   function panel(title, wide) {
@@ -540,11 +565,14 @@
     list.forEach(function (name) { box.appendChild(el('span', 'chip', String(name).replace(/-/g, ' '))); });
     return box;
   }
+  var tasteSeq = 0;
   function loadTaste() {
     var root = $('[data-taste]');
     var status = $('[data-taste-status]');
+    var seq = ++tasteSeq;   // only the newest request may paint
     status.textContent = 'Loading.';
     api('/taste').then(function (data) {
+      if (seq !== tasteSeq) return;
       root.textContent = '';
       var totals = panel('So far', true);
       var stats = el('div', 'stats');
@@ -584,7 +612,7 @@
         root.appendChild(reasons);
       }
       status.textContent = data.totals.votes ? '' : 'No answers yet. Start on the Swipe tab.';
-    }).catch(function () { root.textContent = ''; status.textContent = 'The vote store is not answering.'; });
+    }).catch(function () { if (seq !== tasteSeq) return; root.textContent = ''; status.textContent = 'The vote store is not answering.'; });
   }
 
   // ---- start ---------------------------------------------------------------

@@ -143,6 +143,11 @@ test('"only my yeses" narrows the library but still counts everyone', async () =
   const ridge = await read(await call('GET', '/library?voter=ridge'));
   assert.deepEqual(ridge.data.cards.map((c) => c.id), [shared], 'only cards ridge said yes to');
   assert.deepEqual([ridge.data.cards[0].yes, ridge.data.cards[0].no], [1, 1], 'tallies include the other voter');
+  // Paged: one card a page, with "more" until the last one.
+  const p1 = await read(await call('GET', '/library?limit=1'));
+  const p2 = await read(await call('GET', '/library?limit=1&offset=1'));
+  assert.deepEqual([p1.data.cards.length, p1.data.more, p2.data.cards.length, p2.data.more], [1, true, 1, false]);
+  assert.notEqual(p1.data.cards[0].id, p2.data.cards[0].id);
   const curtis = await read(await call('GET', '/library?voter=curtis'));
   assert.deepEqual(curtis.data.cards.map((c) => c.id), [mine], "a card curtis said no to is not one of curtis's yeses");
 
@@ -207,4 +212,13 @@ test('voter labels are normalized and summarize() ignores thin evidence', () => 
   const s = summarize([{ category: 'hero', tags: '["hero","glass"]', yes: 2, no: 0 }], []);
   assert.deepEqual(s.leans_toward, [], 'two votes is not a lean');
   assert.equal(s.tags[0].tag, 'glass');
+  // Leans use the exact share: 11 of 17 rounds to 0.65 but is under 65%, 7 of 23 rounds to 0.30 but is over 30%.
+  const edge = summarize([
+    { category: 'hero', tags: '["hero"]', yes: 11, no: 6 },
+    { category: 'form', tags: '["form"]', yes: 7, no: 16 },
+    { category: 'cta', tags: '["cta"]', yes: 13, no: 7 },
+    { category: 'text', tags: '["text"]', yes: 3, no: 7 },
+  ], []);
+  assert.deepEqual(edge.leans_toward, ['cta']);
+  assert.deepEqual(edge.leans_away, ['text']);
 });
