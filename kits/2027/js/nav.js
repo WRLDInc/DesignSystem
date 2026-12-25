@@ -1,0 +1,97 @@
+// Menu, phone drawer, light and dark, tabs. No framework, no dependencies.
+// The theme button remembers the choice under the key in its data-store attribute; without one it lasts for the visit.
+(() => {
+  const root = document.documentElement;
+  const setTheme = (t) => {
+    root.dataset.theme = t;
+    document.querySelector('meta[name=theme-color]:not([media])')?.setAttribute('content', t === 'dark' ? '#0a0a0a' : '#ffffff');
+    dispatchEvent(new CustomEvent('wrld:theme'));
+  };
+  if (!['light', 'dark'].includes(root.dataset.theme)) root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  const swap = document.querySelector('.theme');
+  swap?.addEventListener('click', () => {
+    const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    if (swap.dataset.store) try { localStorage.setItem(swap.dataset.store, t); } catch { /* private window: the choice lasts for the visit */ }
+    setTheme(t);
+  });
+
+  const nav = document.querySelector('[data-nav]');
+  const box = nav.querySelector('[data-panels]');
+  const tops = [...nav.querySelectorAll('.ntop[aria-controls]')];
+  let open = null, timer;
+  const show = (btn) => {
+    clearTimeout(timer);
+    if (btn === open) return;
+    tops.forEach((b) => b.setAttribute('aria-expanded', String(b === btn)));
+    if (btn) {
+      box.querySelectorAll('.panel').forEach((p) => { p.hidden = p.id !== btn.getAttribute('aria-controls'); });
+      box.style.height = document.getElementById(btn.getAttribute('aria-controls')).offsetHeight + 2 + 'px';
+    } else box.style.height = '0px';
+    nav.classList.toggle('open', !!btn);
+    open = btn;
+  };
+  const hover = matchMedia('(hover: hover) and (pointer: fine)');
+  let byHover = 0;
+  // A pointer passing by must not hide a menu someone is moving through with the keyboard.
+  const held = () => !!open && (open.matches(':focus-visible') || !!box.querySelector(':focus-visible'));
+  tops.forEach((b) => {
+    // Down arrow opens the menu and steps into it.
+    b.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowDown') return;
+      e.preventDefault(); show(b); document.getElementById(b.getAttribute('aria-controls')).querySelector('a')?.focus();
+    });
+    // A click right after the hover that opened the menu must not close it again.
+    b.addEventListener('click', () => show(open === b && performance.now() - byHover > 400 ? null : b));
+    b.addEventListener('pointerenter', () => {
+      if (!hover.matches) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (held()) return; if (open !== b) byHover = performance.now(); show(b); }, open ? 60 : 120);
+    });
+  });
+  nav.addEventListener('pointerleave', () => { if (hover.matches) { clearTimeout(timer); timer = setTimeout(() => { if (!held()) show(null); }, 220); } });
+  box.addEventListener('pointerenter', () => clearTimeout(timer));
+  nav.querySelectorAll('a.ntop').forEach((a) => a.addEventListener('pointerenter', () => { if (open && !held()) show(null); }));
+  nav.addEventListener('focusout', (e) => { if (open && e.relatedTarget && !nav.contains(e.relatedTarget)) show(null); });
+  document.addEventListener('pointerdown', (e) => { if (open && !nav.contains(e.target)) show(null); });
+
+  const burger = nav.querySelector('.burger'), drawer = nav.querySelector('.drawer');
+  // Everything the open drawer covers, skip link included, leaves the tab order until it closes.
+  let covered = [];
+  const setDrawer = (on) => {
+    if (on === !drawer.hidden) return;
+    if (on) {
+      covered = [];
+      for (let el = nav; el !== document.body; el = el.parentElement) covered.push(...[...el.parentElement.children].filter((s) => s !== el && !s.inert));
+    }
+    drawer.hidden = !on; covered.forEach((el) => { el.inert = on; }); burger.setAttribute('aria-expanded', String(on)); document.body.style.overflow = on ? 'hidden' : '';
+  };
+  burger.addEventListener('click', () => setDrawer(drawer.hidden));
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (open) { const b = open; show(null); b.focus(); } else if (!drawer.hidden) { setDrawer(false); burger.focus(); }
+  });
+  const notch = nav.classList.contains('notch');
+  matchMedia(`(min-width: ${notch ? 1080 : 960}px)`).addEventListener('change', () => { show(null); setDrawer(false); });
+
+  // The notched menu has no bar behind it until the page moves under it.
+  if (notch) { const f = () => nav.classList.toggle('scrolled', scrollY > 24); addEventListener('scroll', f, { passive: true }); f(); }
+
+  // Tabs: [data-tabs] > [role=tablist] with panels named by aria-controls.
+  document.querySelectorAll('[data-tabs]').forEach((t) => {
+    const tabs = [...t.querySelectorAll('[role=tab]')];
+    const pick = (i, focus) => tabs.forEach((b, j) => {
+      const on = i === j;
+      b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+      document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
+      if (on && focus) b.focus();
+    });
+    tabs.forEach((b, i) => {
+      b.addEventListener('click', () => pick(i));
+      b.addEventListener('keydown', (e) => {
+        const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (d) { e.preventDefault(); pick((i + d + tabs.length) % tabs.length, true); }
+      });
+    });
+    pick(0);
+  });
+})();

@@ -1,0 +1,69 @@
+---
+// The notched menu. It follows "Navbar Section 2" by solaceui (https://21st.dev/@solaceui/components/navbar-section-2), rebuilt without a framework.
+// js/nav.js runs it. `store` is the localStorage key the site keeps its light or dark choice under.
+import Icon from './Icon.astro';
+import Lockup from './Lockup.astro';
+import type { NavData } from './nav';
+
+interface Props { data: NavData; store?: string }
+const { data, store } = Astro.props;
+const bars: Record<'chat' | 'rack', number[][]> = { chat: [[88, 56], [92, 74, 40]], rack: [[64], [82], [48], [71]] };
+const menus = data.items.flatMap((i) => ('links' in i ? [i] : []));
+---
+
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav notch" data-nav>
+	<div class="nav-bar">
+		<a class="brand" href={data.home.href} aria-label={`WRLD ${data.sub} home`}><Lockup sub={data.sub} /></a>
+		<div class="tab">
+			<nav aria-label="Main">
+				<ul>
+					{data.items.map((i) => (
+						<li>
+							{'links' in i
+								? <button type="button" class="ntop" aria-expanded="false" aria-controls={`p-${i.id}`}>{i.label}<Icon name="chevron-down" size={14} /></button>
+								: <a class="ntop" href={i.href}>{i.label}</a>}
+						</li>
+					))}
+				</ul>
+			</nav>
+			<div class="panels" data-panels>
+				{menus.map(({ id, card, links }) => (
+					<div class="panel" id={`p-${id}`} hidden>
+						<div class="tab-in">
+							<a class="tab-card" href={card.href}>
+								<span class="tab-pic">
+									{card.art === 'mark' && <span class="mark huge" aria-hidden="true"></span>}
+									{card.art === 'chat' && <span class="vig chat">{bars.chat.map((row) => <span>{row.map((w) => <i style={`width:${w}%`}></i>)}</span>)}</span>}
+									{card.art === 'rack' && <span class="vig rack">{bars.rack.map((row) => <span><u></u>{row.map((w) => <i style={`width:${w}%`}></i>)}</span>)}</span>}
+									{card.art === 'cut' && <span class="vig cut"><span style="height:100%"></span><span style="height:46%"></span></span>}
+									{card.art === 'keys' && <span class="vig key-in">{[1, 2, 3, 4, 5, 6].map(() => <u></u>)}</span>}
+								</span>
+								<b>{card.title}</b><em>{card.cta}</em>
+							</a>
+							<div class="tab-links">
+								{links.map((l) => <a class="nl" href={l.href}><span class="nl-i"><Icon name={l.icon} size={20} /></span><span><b>{l.label}</b><small>{l.text}</small></span></a>)}
+							</div>
+						</div>
+					</div>
+				))}
+			</div>
+		</div>
+		<div class="nav-end">
+			<button type="button" class="theme" data-store={store} aria-label="Switch between light and dark"><Icon name="moon" size={18} /></button>
+			{data.signin && <a class="signin" href={data.signin.href}>{data.signin.label}</a>}
+			<a class="btn sm" href={data.cta.href}>{data.cta.label}</a>
+			<button type="button" class="burger" aria-expanded="false" aria-controls="drawer" aria-label="Menu"><Icon name="menu" size={22} /></button>
+		</div>
+	</div>
+	<div class="drawer" id="drawer" hidden>
+		{data.items.map((i) => ('links' in i
+			? <details><summary>{i.label}<Icon name="chevron-down" size={18} /></summary>{i.links.map((l) => <a class="nl" href={l.href}><span class="nl-i"><Icon name={l.icon} size={20} /></span><span><b>{l.label}</b><small>{l.text}</small></span></a>)}</details>
+			: <a class="dtop" href={i.href}>{i.label}</a>
+		))}
+		<div class="drawer-end">
+			{data.signin && <a class="btn ghost" href={data.signin.href}>{data.signin.label}</a>}
+			<a class="btn" href={data.cta.href}>{data.cta.label}</a>
+		</div>
+	</div>
+</header>

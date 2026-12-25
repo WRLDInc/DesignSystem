@@ -274,12 +274,15 @@ WRLD.Tech Design System/
 │   ├── theme/wrld.css                ← GENERATED shadcn / Tailwind v4 theme (:root + .dark)
 │   ├── ui/                           ← atoms: button, eyebrow, lockup, help button, stat card, top bar, run history, agent list
 │   └── blocks/                       ← sections: hero, CTA, values strip, services grid, footer, sidebar, agent detail, header
+├── kits/2027/                        ← the 2027 homepage kit: dot field, menu, logo rows, map key, scroll cues (plain CSS + JS)
 ├── wrangler.jsonc                    ← Cloudflare Worker config for wrld.design
 ├── deploy/                           ← web-root overlay: landing page, 404, _headers, robots
 ├── scripts/build_site.mjs            ← assembles the published dist/ (allowlist + link check)
 ├── scripts/build_21st_theme.mjs      ← generates registry/theme/wrld.css from tokens/tokens.css
 ├── scripts/publish_21st.mjs          ← manifest-driven publisher for the 21st.dev team library
 ├── docs/CLOUDFLARE_DEPLOY.md         ← how wrld.design is built and deployed
+├── docs/KIT_2027.md                  ← the 2027 kit's components: states, options, accessibility
+├── docs/DESIGN_CRITIQUE_2027.md      ← critique and system audit behind the 2027 pages
 ├── docs/DEPLOYMENT_REQUIREMENTS.md   ← what every public WRLD site ships with (HubSpot embed) + baseline log
 └── docs/21ST_PUBLISHING.md           ← how components reach the 21st.dev team library
 ```

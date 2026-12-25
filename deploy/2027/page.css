@@ -1,0 +1,124 @@
+/* wrld.design/2027 only. The look comes from /kits/2027/kit.css; this file lays out what is particular to this page. */
+@font-face { font-family: Montserrat; src: url(/fonts/woff2/Montserrat-VariableFont_wght.woff2) format('woff2'); font-weight: 100 900; font-display: swap }
+@font-face { font-family: Ubuntu; src: url(/fonts/woff2/Ubuntu-Regular.woff2) format('woff2'); font-weight: 400; font-display: swap }
+@font-face { font-family: Ubuntu; src: url(/fonts/woff2/Ubuntu-Medium.woff2) format('woff2'); font-weight: 500; font-display: swap }
+@font-face { font-family: 'Ubuntu Mono'; src: url(/fonts/woff2/UbuntuMono-Regular.woff2) format('woff2'); font-weight: 400; font-display: swap }
+/* Registered as a length, so the script reads the clamp() below as pixels. */
+@property --mark-r { syntax: '<length>'; inherits: true; initial-value: 0px }
+
+:root { --wrld-mark: url(/assets/logos/wrld-mark-black.svg) }
+body { margin: 0; background: var(--wrld-bg) }
+.k27.k27 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+/* Hero: the words on the left, the starburst in dots on the right. No color wash here: the page is about a monochrome system, so color waits for movement. */
+:root:root .k27.k27 .ds::before, :root:root .k27.k27 .ds::after { display: none }
+:root:root .k27.k27 .ds.ground { background: var(--bg) }
+.k27.k27 .ds { height: 100dvh; min-height: 640px; max-height: 1080px; display: grid; align-items: center; padding: 0 }
+.k27.k27 .ds .px { --at-x: .74; --at-y: .46; --mark-r: clamp(180px, min(23vw, 36vh), 400px); --px-mark: var(--fg); -webkit-mask-image: none; mask-image: none }
+.k27.k27 .ds-c { position: relative; padding-bottom: 96px }
+.k27.k27 .ds h1 { max-width: 7.2em; text-align: left; font-size: clamp(48px, 7vw, 96px) }
+.k27.k27 .ds .lede { max-width: 28em; margin-top: var(--wrld-space-6); text-align: left }
+.k27.k27 .ds .row { justify-self: start; justify-content: flex-start; margin: var(--wrld-space-8) 0 0 }
+
+/* The token key's four signs. */
+.k27.k27 .ds .key i { flex: none; width: 16px; height: 16px; border: 0; background: none }
+.k27.k27 .ds .key .g-color { background: linear-gradient(90deg, var(--m950) 33%, var(--m500) 33% 66%, var(--m200) 66%); box-shadow: 0 0 0 1px var(--line) }
+.k27.k27 .ds .key .g-type::before { content: 'Aa'; font: 600 14px/16px var(--head); color: var(--fg); margin-left: -2px }
+.k27.k27 .ds .key .g-space { border-inline: 2px solid var(--fg); background: linear-gradient(var(--mut), var(--mut)) center/100% 1px no-repeat }
+.k27.k27 .ds .key .g-radius { border: 2px solid var(--fg); border-width: 2px 0 0 2px; border-top-left-radius: 9px!important }
+.k27.k27 .ds .key button[aria-pressed=true] { color: var(--link) }
+.k27.k27 .ds .base p { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center }
+
+/* What a pressed sign draws over the hero. It answers a press, so it may use the accent. */
+.k27.k27 .spec { position: absolute; inset: 0; pointer-events: none; z-index: 3 }
+.k27.k27 .spec > * { position: absolute; animation: spec .2s var(--ease) }
+.k27.k27 .spec .o { border: 1px solid var(--blue) }
+.k27.k27 .spec .gap { background: color-mix(in srgb, var(--blue) 20%, transparent); box-shadow: inset 0 0 0 1px var(--blue) }
+.k27.k27 .spec .t { padding: 3px 8px; background: var(--blue-fill); color: #fff; font: 400 14px/1.3 'Ubuntu Mono', ui-monospace, monospace; white-space: nowrap }
+@keyframes spec { from { opacity: 0 } }
+
+/* Sections and the frames in them are square, so their rules meet; the kit rounds everything to 4px otherwise. */
+.k27.k27 :is(.tiles, .tile, .stage, .stage .px, .about, .mono, .mono button, .code, pre) { border-radius: 0!important }
+
+/* The four parts and the greys. */
+.k27.k27 .cells.svc a { display: block }
+.k27.k27 .cells.svc a > div { margin-top: var(--wrld-space-10) }
+.k27.k27 #system h2, .k27.k27 .head h2 { margin-bottom: var(--wrld-space-10) }
+.k27.k27 .mono { display: grid; grid-template-columns: repeat(12, 1fr); border: 1px solid var(--line); border-top: 0 }
+.k27.k27 .mono button { height: 112px; display: flex; align-items: end; padding: 10px 12px; background: var(--g); color: var(--on); font-size: 14px; border-radius: 0; transition: height .2s var(--ease) }
+.k27.k27 .mono button span { transition: translate .2s var(--ease) }
+.k27.k27 .mono button:hover span { translate: 0 -8px }
+.k27.k27 .mono button:focus-visible { box-shadow: inset 0 0 0 3px var(--blue), inset 0 0 0 5px var(--m0); border-radius: 0!important }
+.k27.k27 .cap { margin-top: var(--wrld-space-3); color: var(--mut); font-size: 14px }
+
+/* The gallery. */
+.k27.k27 #new { padding-top: 0 }
+.k27.k27 .head { display: grid; grid-template-columns: 5fr 7fr; gap: 0 24px; align-items: end; margin-bottom: var(--wrld-space-10) }
+.k27.k27 .head h2 { margin: 0 }
+.k27.k27 .tiles { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line) }
+.k27.k27 .tile { background: var(--bg); display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0 }
+.k27.k27 .w7 { grid-column: span 7 }
+.k27.k27 .w5 { grid-column: span 5 }
+.k27.k27 .stage { position: relative; isolation: isolate; height: 320px; display: grid; place-items: center; overflow: hidden }
+.k27.k27 .stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0!important }
+.k27.k27 .stage .px { -webkit-mask-image: none; mask-image: none }
+.k27.k27 .stage .key { position: absolute; inset: auto 0 0; justify-content: center; padding: 48px 12px 6px; background: linear-gradient(transparent, var(--bg) 60%) }
+.k27.k27 .phrase { font: var(--hw) clamp(28px, 2.9vw, 36px)/1.15 var(--head); letter-spacing: var(--ht); width: 10em; max-width: calc(100% - 48px) }
+.k27.k27 .about { display: flex; gap: 16px 24px; justify-content: space-between; align-items: start; padding: 20px 24px 24px; border-top: 1px solid var(--line) }
+.k27.k27 .about h3 { font-size: 20px; margin-bottom: 4px }
+.k27.k27 .about p { color: var(--mut); font-size: 14px; line-height: 1.5; max-width: 42ch }
+.k27.k27 .copy { flex: none; min-height: 36px; padding: 0 12px; font-size: 14px; font-weight: 500; white-space: nowrap; background: var(--bg); box-shadow: inset 0 0 0 1px var(--m400); border-radius: 4px }
+.k27.k27 .copy:hover { box-shadow: inset 0 0 0 1px var(--fg) }
+.k27.k27 .copy:focus-visible { box-shadow: inset 0 0 0 1px var(--fg), var(--ring) }
+
+/* Three small screens, one per scroll cue. */
+.k27.k27 .cues { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; width: calc(100% - 48px); font-size: 14px; color: var(--mut); text-align: center }
+.k27.k27 .scr { position: relative; display: block; height: 196px; margin-bottom: 10px; border: 1px solid var(--line); overflow: hidden }
+.k27.k27 .scr::before { content: ''; position: absolute; left: 50%; top: 34px; width: 56%; height: 10px; translate: -50%; background: var(--line); box-shadow: 0 18px 0 -2px var(--line) }
+.k27.k27 .scr canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.k27.k27 .c-drop i { position: absolute; left: 50%; bottom: 0; width: 2px; height: 96px; margin-left: -1px; background: linear-gradient(transparent, var(--blue)); animation: cable 3.6s cubic-bezier(.5, .05, .7, .6) infinite }
+.k27.k27 .c-peek i { position: absolute; inset: auto 0 0; height: 44px; border-top: 1px solid var(--line); background: linear-gradient(90deg, var(--line) 1px, transparent 1px) -1px 0/33.4% 100% var(--band); animation: peek 3.6s var(--ease) infinite }
+.k27.k27 .c-peek .scr::after { content: ''; position: absolute; right: 10px; top: 62px; width: 2px; height: 72px; background: linear-gradient(var(--blue) 33%, var(--line) 33%) }
+[data-motion=off] .k27.k27 :is(.c-drop, .c-peek) i { animation: none }
+@keyframes cable { 0% { clip-path: inset(0 0 100% 0) } 60%, 80% { clip-path: inset(0) } 100% { clip-path: inset(100% 0 0 0) } }
+@keyframes peek { 0%, 30%, 100% { translate: 0 0 } 50%, 65% { translate: 0 -8px } }
+
+/* How to use it. */
+.k27.k27 .use { display: grid; grid-template-columns: 5fr 7fr; gap: 24px; margin-top: var(--wrld-space-16) }
+.k27.k27 .use p { color: var(--mut); margin-top: 10px; max-width: 40ch }
+.k27.k27 .code { min-width: 0; background: var(--band); border: 1px solid var(--line) }
+.k27.k27 .code pre { margin: 0; padding: 20px 24px; overflow-x: auto; font: 400 14px/1.6 'Ubuntu Mono', ui-monospace, monospace; tab-size: 2 }
+.k27.k27 .use .row { justify-content: flex-start; align-items: center; gap: 8px 20px; margin-top: 20px }
+
+/* Properties, in the logo rows. */
+.k27.k27 #properties h2 { width: 100%; padding: 12px 16px; text-align: center; font: 400 16px/1.35 var(--body); letter-spacing: 0; background: var(--band); border-block: 1px solid var(--line) }
+.k27.k27 #properties li { padding: 0; width: 220px }
+.k27.k27 #properties li a { display: grid; place-items: center; width: 100%; height: 100%; transition: color .2s }
+.k27.k27 #properties li a:hover { color: var(--link) }
+.k27.k27 #properties li a:focus-visible { box-shadow: inset 0 0 0 3px var(--blue) }
+
+.k27.k27 .end h2 { text-align: left; max-width: 12em; margin: 0 }
+.k27.k27 .end .lede { margin: var(--wrld-space-4) 0 0; text-align: left }
+.k27.k27 .end .row { justify-content: flex-start; margin-top: var(--wrld-space-8) }
+.k27.k27 .foot-end a { margin-left: 0 }
+
+@media (max-width: 1000px) {
+  .k27.k27 .w7, .k27.k27 .w5 { grid-column: span 12 }
+  .k27.k27 .head, .k27.k27 .use { grid-template-columns: minmax(0, 1fr); gap: 16px }
+  .k27.k27 .mono { grid-template-columns: repeat(6, 1fr) }
+  .k27.k27 .mono button { height: 72px }
+}
+@media (max-width: 860px) {
+  .k27.k27 .ds { height: auto; min-height: 100dvh; max-height: none; align-items: start }
+  .k27.k27 .ds-c { padding-top: 104px; padding-bottom: 720px }
+  .k27.k27 .ds .px { --at-x: .5; --at-y: -470px; --mark-r: 230px }
+}
+@media (max-width: 640px) {
+  .k27.k27 .ds-c { padding-bottom: 540px }
+  .k27.k27 .ds .px { --at-y: -385px; --mark-r: min(150px, 38vw) }
+  .k27.k27 .about { flex-direction: column; align-items: start }
+  .k27.k27 .stage { height: 260px }
+  .k27.k27 .cues { gap: 10px; width: calc(100% - 24px); font-size: 14px }
+  .k27.k27 #properties li { width: 160px }
+  .k27.k27 .spec .t { font-size: 12px; padding: 2px 4px }
+}
