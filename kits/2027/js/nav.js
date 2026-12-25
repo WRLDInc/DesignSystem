@@ -70,6 +70,11 @@
     if (e.key !== 'Escape') return;
     if (open) { const b = open; show(null); b.focus(); } else if (!drawer.hidden) { setDrawer(false); burger.focus(); }
   });
+  // A site's search dialog on ⌘K or Ctrl+K opens over the page, so the drawer lets go of the page first.
+  addEventListener('keydown', (e) => {
+    if (drawer.hidden || !(e.metaKey || e.ctrlKey) || e.key?.toLowerCase() !== 'k') return;
+    setDrawer(false); burger.focus();
+  }, true);
   const notch = nav.classList.contains('notch');
   matchMedia(`(min-width: ${notch ? 1080 : 960}px)`).addEventListener('change', () => { show(null); setDrawer(false); });
 
