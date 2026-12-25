@@ -1,0 +1,531 @@
+/* wrld.design/tinder: the design swipe deck.
+   Plain JavaScript, no dependencies. Talks to /tinder/api on the same origin
+   (a separate Worker; see workers/tinder/). Text from the API is only ever
+   written with textContent, and image and link addresses must be https. */
+(function () {
+  'use strict';
+
+  var API = '/tinder/api';
+  var KEY_VOTER = 'wrld-tinder-voter';
+  var KEY_PASS = 'wrld-tinder-pass';
+  var REASON_LABELS = { layout: 'Layout', motion: 'Motion', color: 'Color', type: 'Type', texture: 'Texture', density: 'Density' };
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var el = function (tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  // The constructor is taken by another name because scripts/build_site.mjs reads
+  // any "url(" in a shipped file, in any letter case, as a reference to a local file.
+  var Address = window['URL'];
+  var httpsOnly = function (value) {
+    try { var parsed = new Address(String(value)); return parsed.protocol === 'https:' ? parsed.href : ''; } catch (e) { return ''; }
+  };
+  var reduced = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; };
+
+  var state = {
+    voter: store.get(KEY_VOTER),
+    pass: store.get(KEY_PASS),
+    queue: [],          // cards waiting, top first
+    seen: {},           // ids judged in this visit, so a refill never repeats one
+    inflight: 0,        // answers sent but not yet confirmed
+    history: [],        // [{card, vote}] for undo
+    remaining: 0,
+    total: 0,
+    category: '',
+    reasons: {},        // reasons picked for the top card
+    reasonList: [],
+    loading: false,
+    down: false,        // the vote store did not answer
+    ready: false
+  };
+
+  var deckEl = $('[data-deck]');
+  var statusEl = $('[data-status]');
+  var announceEl = $('[data-announce]');
+
+  function say(text) { announceEl.textContent = ''; setTimeout(function () { announceEl.textContent = text; }, 30); }
+  function setStatus(text) { statusEl.textContent = text || ''; }
+
+  function api(path, options) {
+    options = options || {};
+    var headers = {};
+    if (options.body) headers['content-type'] = 'application/json';
+    if (options.write) headers['x-tinder-passcode'] = state.pass;
+    return fetch(API + path, {
+      method: options.method || 'GET',
+      headers: headers,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      credentials: 'omit'
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) { var err = new Error(data.detail || data.error || ('HTTP ' + res.status)); err.status = res.status; throw err; }
+        return data;
+      });
+    });
+  }
+
+  // ---- theme ---------------------------------------------------------------
+  $('[data-theme-toggle]').addEventListener('click', function () {
+    var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    store.set('wrld-theme', next);
+    var meta = $('meta[name=theme-color]');
+    if (meta) meta.content = next === 'dark' ? '#0a0a0a' : '#ffffff';
+  });
+
+  // ---- views ---------------------------------------------------------------
+  function show(view) {
+    $$('.tab').forEach(function (tab) { tab.setAttribute('aria-pressed', String(tab.dataset.view === view)); });
+    $$('[data-panel]').forEach(function (panel) { panel.hidden = panel.dataset.panel !== view; });
+    if (view === 'library') loadLibrary();
+    if (view === 'taste') loadTaste();
+  }
+  $$('.tab').forEach(function (tab) { tab.addEventListener('click', function () { show(tab.dataset.view); }); });
+  var currentView = function () { var t = $('.tab[aria-pressed="true"]'); return t ? t.dataset.view : 'swipe'; };
+
+  // ---- unlock --------------------------------------------------------------
+  var unlockForm = $('[data-unlock]');
+  var unlockError = $('[data-unlock-error]');
+  var deckParts = $$('[data-deck-wrap]');   // the reasons and the yes and no buttons
+  var lookRow = $('[data-look]');
+  var locked = true;                         // locked: anyone can look through the deck, nothing is saved
+  var whoBtn = $('[data-who]');
+
+  function showUnlock(message) {
+    deckParts.forEach(function (part) { part.hidden = true; });
+    locked = true;
+    lookRow.hidden = false;
+    deckEl.classList.add('is-look');
+    unlockForm.hidden = false;
+    whoBtn.hidden = true;
+    // Keep a name that is already typed: a wrong passcode should not cost the person their name.
+    if (!$('#voter').value) $('#voter').value = state.voter;
+    unlockError.hidden = !message;
+    unlockError.textContent = message || '';
+  }
+  function showDeck() {
+    unlockForm.hidden = true;
+    deckParts.forEach(function (part) { part.hidden = false; });
+    locked = false;
+    lookRow.hidden = true;
+    deckEl.classList.remove('is-look');
+    whoBtn.hidden = false;
+    $('[data-who-name]').textContent = state.voter;
+  }
+  whoBtn.addEventListener('click', function () { showUnlock(''); render(); $('#voter').focus(); });
+
+  function unlock() {
+    var voter = $('#voter').value.trim().slice(0, 32);
+    var pass = $('#pass').value;
+    var button = $('[data-unlock-go]');
+    if (button.disabled) return;
+    if (!voter || !pass) {
+      unlockError.hidden = false;
+      unlockError.textContent = !voter ? 'Add your name so your answers can be told apart.' : 'Enter the passcode.';
+      $(!voter ? '#voter' : '#pass').focus();
+      return;
+    }
+    button.disabled = true;
+    state.pass = pass;
+    api('/session', { method: 'POST', write: true }).then(function () {
+      state.voter = voter;
+      store.set(KEY_VOTER, voter);
+      store.set(KEY_PASS, pass);
+      $('#pass').value = '';
+      showDeck();
+      resetDeck();
+      window.scrollTo(0, 0);   // on a phone the unlock card sits under the deck
+    }).catch(function (err) {
+      state.pass = '';
+      store.del(KEY_PASS);
+      showUnlock(err.status === 401 ? 'That passcode is not right.' : err.status === 429 ? 'Too many tries. Wait a minute and try again.' : err.status === 503 ? 'Voting is not set up yet.' : 'The vote store is not answering. Try again shortly.');
+    }).then(function () { button.disabled = false; });
+  }
+  $('[data-unlock-go]').addEventListener('click', unlock);
+  ['#voter', '#pass'].forEach(function (sel) {
+    $(sel).addEventListener('keydown', function (event) { if (event.key === 'Enter') { event.preventDefault(); unlock(); } });
+  });
+
+  // ---- deck ----------------------------------------------------------------
+  function fillCategories(select, categories, keep) {
+    while (select.options.length > 1) select.remove(1);
+    (categories || []).forEach(function (c) {
+      var option = el('option', '', c.category.replace(/-/g, ' ') + ' (' + c.n + ')');
+      option.value = c.category;
+      select.appendChild(option);
+    });
+    select.value = keep || '';
+  }
+
+  function refill() {
+    if (state.loading) return Promise.resolve();
+    state.loading = true;
+    var query = '?voter=' + encodeURIComponent(state.voter) + '&category=' + encodeURIComponent(state.category) + '&limit=24';
+    return api('/deck' + query).then(function (data) {
+      var have = {};
+      state.queue.forEach(function (c) { have[c.id] = true; });
+      data.cards.forEach(function (card) {
+        if (!have[card.id] && !state.seen[card.id] && httpsOnly(card.url)) state.queue.push(card);
+      });
+      // Answers still on their way to the store are not in the store's count yet.
+      state.total = data.total;
+      state.remaining = Math.max(data.remaining - state.inflight, state.queue.length);
+      if (!state.reasonList.length) { state.reasonList = data.reasons || []; buildReasons(); }
+      state.down = false;
+      if (!state.ready) {
+        fillCategories($('[data-category]'), data.categories, state.category);
+        fillCategories($('[data-lib-category]'), data.categories, '');
+        state.ready = true;
+      }
+      setStatus('');
+    }).catch(function () {
+      state.down = true;
+    }).then(function () { state.loading = false; render(); });
+  }
+
+  function resetDeck() {
+    state.queue = []; state.seen = {}; state.history = []; state.reasons = {};
+    render();
+    return refill();
+  }
+
+  $('[data-category]').addEventListener('change', function (event) { state.category = event.target.value; resetDeck(); });
+
+  function buildReasons() {
+    var box = $('[data-reasons]');
+    $$('.reason', box).forEach(function (b) { b.remove(); });
+    state.reasonList.forEach(function (reason) {
+      var button = el('button', 'reason', REASON_LABELS[reason] || reason);
+      button.type = 'button';
+      button.dataset.reason = reason;
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', function () {
+        state.reasons[reason] = !state.reasons[reason];
+        button.setAttribute('aria-pressed', String(!!state.reasons[reason]));
+      });
+      box.appendChild(button);
+    });
+  }
+  function clearReasons() {
+    state.reasons = {};
+    $$('.reason').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+  }
+
+  function shot(card, eager) {
+    var box = el('div', 'shot');
+    var src = httpsOnly(card.preview);
+    var fallback = function () { box.textContent = ''; box.appendChild(el('div', 'no-shot', 'The preview did not load. Open it on 21st.dev to see it.')); };
+    if (!src) { fallback(); return box; }
+    var img = el('img');
+    img.alt = 'Preview of ' + card.name;
+    img.decoding = 'async';
+    img.loading = eager ? 'eager' : 'lazy';
+    img.referrerPolicy = 'no-referrer';
+    img.draggable = false;
+    img.addEventListener('error', fallback);
+    img.src = src;
+    box.appendChild(img);
+    return box;
+  }
+
+  function cardNode(card, depth) {
+    var node = el('article', 'card ' + (depth === 0 ? 'is-top' : depth === 1 ? 'is-next' : 'is-third'));
+    node.dataset.id = card.id;
+    if (depth > 0) node.setAttribute('aria-hidden', 'true');
+    var picture = shot(card, depth < 2);
+    picture.appendChild(el('span', 'stamp yes', 'Yes'));
+    picture.appendChild(el('span', 'stamp no', 'No'));
+    picture.appendChild(el('span', 'chip', card.category.replace(/-/g, ' ')));
+    node.appendChild(picture);
+
+    // Title, then one row with the credit and the link, so the preview keeps most of the card.
+    var meta = el('div', 'meta');
+    meta.appendChild(el('h2', '', card.name));
+    var by = el('div', 'by');
+    by.appendChild(el('span', '', (card.author ? 'by @' + card.author + ' on ' : 'on ') + card.source));
+    var link = el('a', 'open', 'Open the live version');
+    link.href = httpsOnly(card.url);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    if (depth > 0) link.tabIndex = -1;
+    by.appendChild(link);
+    meta.appendChild(by);
+    node.appendChild(meta);
+    if (depth === 0) attachDrag(node);
+    return node;
+  }
+
+  function render() {
+    deckEl.textContent = '';
+    var top = state.queue.slice(0, 3);
+    if (!top.length) {
+      var empty = el('div', 'empty');
+      if (state.loading) {
+        empty.appendChild(el('p', '', 'Loading the deck.'));
+      } else if (state.down) {
+        empty.appendChild(el('h2', '', 'The deck is not available yet'));
+        empty.appendChild(el('p', '', 'The vote store is not answering. Try again shortly.'));
+      } else {
+        empty.appendChild(el('h2', '', state.category ? 'That is every card in this category' : 'That is every card for now'));
+        empty.appendChild(el('p', '', 'New designs are added as they are found. See what your answers add up to in the Taste tab.'));
+      }
+      deckEl.appendChild(empty);
+    }
+    // Paint back to front so the top card sits last in the DOM.
+    for (var i = top.length - 1; i >= 0; i--) deckEl.appendChild(cardNode(top[i], i));
+    var judged = Object.keys(state.seen).length;
+    $('[data-count]').textContent = !state.total ? '' : locked ? state.total + ' designs in the deck'
+      : state.remaining + ' to go of ' + state.total + (judged ? ', ' + judged + ' this visit' : '');
+    $('[data-look-next]').disabled = !top.length;
+    $$('[data-act="yes"], [data-act="no"]').forEach(function (b) { b.disabled = !top.length; });
+    $('[data-act="undo"]').disabled = !state.history.length;
+  }
+
+  // Send the top card off to one side, then paint what is under it.
+  function leave(node, dir) {
+    var finish = function () { render(); if (state.queue.length < 6 && state.remaining > state.queue.length) refill(); };
+    if (node && !reduced()) {
+      node.classList.remove('settle');
+      node.classList.add('leave');
+      node.style.transform = 'translate(' + dir * 140 + '%, 8%) rotate(' + dir * 14 + 'deg)';
+      setTimeout(finish, 240);
+    } else {
+      finish();
+    }
+  }
+
+  // Looking only: move on to the next card. Nothing is sent and nothing is saved.
+  function skip(dir, fromNode) {
+    var card = state.queue[0];
+    if (!card) return;
+    state.queue.shift();
+    state.seen[card.id] = true;
+    say(state.queue[0] ? 'Next: ' + state.queue[0].name : 'That is every card for now');
+    leave(fromNode || $('.card.is-top', deckEl), dir);
+  }
+
+  function decide(vote, fromNode) {
+    if (locked) { skip(vote === 'yes' ? 1 : -1, fromNode); return; }
+    var card = state.queue[0];
+    if (!card) return;
+    var reasons = Object.keys(state.reasons).filter(function (r) { return state.reasons[r]; });
+    state.queue.shift();
+    state.seen[card.id] = true;
+    state.history.push({ card: card, vote: vote });
+    if (state.history.length > 30) state.history.shift();
+    state.remaining = Math.max(state.remaining - 1, state.queue.length);
+    clearReasons();
+    say((vote === 'yes' ? 'Yes: ' : 'No: ') + card.name);
+
+    leave(fromNode || $('.card.is-top', deckEl), vote === 'yes' ? 1 : -1);
+
+    state.inflight += 1;
+    api('/votes', { method: 'POST', write: true, body: { card_id: card.id, voter: state.voter, vote: vote, reasons: reasons } }).then(function () {
+      state.inflight -= 1;
+    }, function (err) {
+      state.inflight -= 1;
+      // Put the card back: an answer that was not saved has not been given.
+      delete state.seen[card.id];
+      state.history = state.history.filter(function (h) { return h.card.id !== card.id; });
+      state.queue.unshift(card);
+      state.remaining += 1;
+      render();
+      if (err.status === 401) { state.pass = ''; store.del(KEY_PASS); showUnlock('The passcode has changed. Enter the new one to keep going.'); render(); }
+      else setStatus(err.status === 429 ? 'Slow down a little: that answer was not saved.' : 'That answer was not saved. It is back on top of the deck.');
+    });
+  }
+
+  function undo() {
+    if (locked) return;
+    var last = state.history.pop();
+    if (!last) return;
+    delete state.seen[last.card.id];
+    state.queue.unshift(last.card);
+    state.remaining += 1;
+    clearReasons();
+    render();
+    say('Brought back: ' + last.card.name);
+    api('/votes', { method: 'DELETE', write: true, body: { card_id: last.card.id, voter: state.voter } }).catch(function () {
+      setStatus('The earlier answer could not be removed. Answer this card again to replace it.');
+    });
+  }
+
+  $('[data-look-next]').addEventListener('click', function () { skip(-1); });
+
+  $$('[data-act]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      if (button.dataset.act === 'undo') undo(); else decide(button.dataset.act);
+    });
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (currentView() !== 'swipe') return;
+    var tag = (event.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+    if (event.key === 'ArrowRight') { event.preventDefault(); decide('yes'); }
+    else if (event.key === 'ArrowLeft') { event.preventDefault(); decide('no'); }
+    else if (event.key === 'z' || event.key === 'Z' || event.key === 'Backspace') { event.preventDefault(); undo(); }
+  });
+
+  // ---- drag ----------------------------------------------------------------
+  function attachDrag(node) {
+    var startX = 0, startY = 0, dx = 0, dy = 0, lastX = 0, lastT = 0, speed = 0, active = false, pointer = null;
+    var yes = $('.stamp.yes', node), no = $('.stamp.no', node);
+
+    node.addEventListener('pointerdown', function (event) {
+      if (event.button !== 0 || event.target.closest('a, button')) return;
+      active = true; pointer = event.pointerId;
+      startX = lastX = event.clientX; startY = event.clientY; lastT = event.timeStamp; dx = dy = speed = 0;
+      node.classList.remove('settle');
+    });
+    node.addEventListener('pointermove', function (event) {
+      if (!active || event.pointerId !== pointer) return;
+      dx = event.clientX - startX; dy = event.clientY - startY;
+      if (!node.classList.contains('is-dragging')) {
+        // Let a mostly vertical move scroll the page instead of dragging the card.
+        if (Math.abs(dx) < 8 || Math.abs(dy) > Math.abs(dx)) return;
+        node.classList.add('is-dragging');
+        try { node.setPointerCapture(pointer); } catch (e) {}
+      }
+      var dt = event.timeStamp - lastT;
+      if (dt > 0) speed = (event.clientX - lastX) / dt;
+      lastX = event.clientX; lastT = event.timeStamp;
+      node.style.transform = 'translate(' + dx + 'px, ' + dy * 0.25 + 'px) rotate(' + Math.max(-9, Math.min(9, dx / 30)) + 'deg)';
+      var pull = Math.min(Math.abs(dx) / (node.offsetWidth * 0.3), 1);
+      yes.style.opacity = dx > 0 ? pull : 0;
+      no.style.opacity = dx < 0 ? pull : 0;
+    });
+    var end = function (event) {
+      if (!active || (event.pointerId != null && event.pointerId !== pointer)) return;
+      active = false;
+      var dragging = node.classList.contains('is-dragging');
+      node.classList.remove('is-dragging');
+      if (!dragging) return;
+      var far = Math.abs(dx) > node.offsetWidth * 0.32;
+      var fast = Math.abs(speed) > 0.6 && Math.abs(dx) > 40;
+      if (event.type !== 'pointercancel' && (far || fast)) { decide(dx > 0 ? 'yes' : 'no', node); return; }
+      node.classList.add('settle');
+      node.style.transform = '';
+      yes.style.opacity = 0; no.style.opacity = 0;
+    };
+    node.addEventListener('pointerup', end);
+    node.addEventListener('pointercancel', end);
+  }
+
+  // ---- library -------------------------------------------------------------
+  function loadLibrary() {
+    var grid = $('[data-library]');
+    var status = $('[data-lib-status]');
+    var mine = $('[data-lib-mine]').checked && state.voter;
+    var query = '?category=' + encodeURIComponent($('[data-lib-category]').value) + (mine ? '&voter=' + encodeURIComponent(state.voter) : '');
+    status.textContent = 'Loading.';
+    api('/library' + query).then(function (data) {
+      grid.textContent = '';
+      data.cards.forEach(function (card) {
+        var href = httpsOnly(card.url);
+        if (!href) return;
+        var tile = el('a', 'tile');
+        tile.href = href; tile.target = '_blank'; tile.rel = 'noopener noreferrer';
+        tile.appendChild(shot(card, false));
+        var meta = el('div', 'meta');
+        meta.appendChild(el('h3', '', card.name));
+        meta.appendChild(el('span', 'tally', card.yes + ' yes, ' + card.no + ' no, ' + card.category.replace(/-/g, ' ')));
+        tile.appendChild(meta);
+        grid.appendChild(tile);
+      });
+      status.textContent = data.cards.length ? '' : 'Nothing here yet. A yes on the Swipe tab puts a design in the library.';
+    }).catch(function () { status.textContent = 'The vote store is not answering.'; });
+  }
+  $('[data-lib-category]').addEventListener('change', loadLibrary);
+  $('[data-lib-mine]').addEventListener('change', loadLibrary);
+
+  // ---- taste ---------------------------------------------------------------
+  function panel(title, wide) {
+    var box = el('section', 'panel' + (wide ? ' wide' : ''));
+    box.appendChild(el('div', 'eyebrow', title));
+    return box;
+  }
+  function rows(items, nameKey) {
+    var box = el('div', 'rows');
+    items.forEach(function (item) {
+      var row = el('div', 'row');
+      row.appendChild(el('span', 'name', String(item[nameKey]).replace(/-/g, ' ')));
+      var bar = el('div', 'bar');
+      var fill = el('i');
+      fill.style.width = Math.round((item.yes_rate || 0) * 100) + '%';
+      bar.appendChild(fill);
+      bar.setAttribute('role', 'img');
+      bar.setAttribute('aria-label', Math.round((item.yes_rate || 0) * 100) + ' percent yes');
+      row.appendChild(bar);
+      row.appendChild(el('span', 'num', item.yes + ' of ' + item.votes));
+      box.appendChild(row);
+    });
+    return box;
+  }
+  function chips(list, emptyText) {
+    if (!list.length) return el('p', 'muted', emptyText);
+    var box = el('div', 'lean');
+    list.forEach(function (name) { box.appendChild(el('span', 'chip', String(name).replace(/-/g, ' '))); });
+    return box;
+  }
+  function loadTaste() {
+    var root = $('[data-taste]');
+    var status = $('[data-taste-status]');
+    status.textContent = 'Loading.';
+    api('/taste').then(function (data) {
+      root.textContent = '';
+      var totals = panel('So far', true);
+      var stats = el('div', 'stats');
+      [[data.totals.votes, 'answers'], [data.totals.voters, 'people'], [data.totals.cards, 'designs in the deck']].forEach(function (pair) {
+        var stat = el('div', 'stat');
+        stat.appendChild(el('b', '', String(pair[0] || 0)));
+        stat.appendChild(el('span', '', pair[1]));
+        stats.appendChild(stat);
+      });
+      totals.appendChild(stats);
+      root.appendChild(totals);
+
+      var toward = panel('Leaning toward');
+      toward.appendChild(chips(data.leans_toward, 'Not enough answers yet. A lean needs five on one category or tag.'));
+      root.appendChild(toward);
+      var away = panel('Leaning away from');
+      away.appendChild(chips(data.leans_away, 'Nothing is being turned down consistently yet.'));
+      root.appendChild(away);
+
+      if (data.categories.length) {
+        var cats = panel('Yes rate by category', true);
+        cats.appendChild(rows(data.categories, 'category'));
+        root.appendChild(cats);
+      }
+      if (data.tags.length) {
+        var tags = panel('Yes rate by trait', true);
+        tags.appendChild(rows(data.tags, 'tag'));
+        root.appendChild(tags);
+      }
+      var why = Object.keys(data.reasons).map(function (key) {
+        var r = data.reasons[key];
+        return { reason: REASON_LABELS[key] || key, yes: r.yes, votes: r.yes + r.no, yes_rate: r.yes + r.no ? r.yes / (r.yes + r.no) : 0 };
+      }).filter(function (r) { return r.votes; });
+      if (why.length) {
+        var reasons = panel('When a reason was given', true);
+        reasons.appendChild(rows(why, 'reason'));
+        root.appendChild(reasons);
+      }
+      status.textContent = data.totals.votes ? '' : 'No answers yet. Start on the Swipe tab.';
+    }).catch(function () { root.textContent = ''; status.textContent = 'The vote store is not answering.'; });
+  }
+
+  // ---- start ---------------------------------------------------------------
+  if (state.voter && state.pass) showDeck(); else showUnlock('');
+  refill();
+})();

@@ -59,7 +59,13 @@
     "registry:render": "node scripts/publish_21st.mjs --render",
     "registry:publish": "node scripts/publish_21st.mjs",
     "registry:publish:theme": "node scripts/publish_21st.mjs --theme",
-    "registry:check": "npm run registry:theme:check && npm run registry:typecheck"
+    "registry:check": "npm run registry:theme:check && npm run registry:typecheck",
+    "tinder:seed": "node workers/tinder/scripts/build_seed.mjs",
+    "tinder:seed:check": "node workers/tinder/scripts/build_seed.mjs --check",
+    "tinder:test": "node --test workers/tinder/test/api.test.mjs",
+    "tinder:check": "npm run tinder:seed:check && npm run tinder:test",
+    "tinder:deploy": "npx wrangler deploy --config workers/tinder/wrangler.jsonc",
+    "tinder:dev": "node workers/tinder/scripts/dev.mjs"
   },
   "devDependencies": {
     "@21st-dev/cli": "1.17.0",

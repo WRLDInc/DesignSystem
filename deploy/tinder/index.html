@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Design swipe deck | wrld.design</title>
+<meta name="description" content="Swipe through interface designs, say yes or no, and build the record of what WRLD design should lean toward.">
+<!-- A working tool, not a published page: keep it out of search and out of the sitemap. -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="canonical" href="https://wrld.design/tinder/">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var t='auto';try{t=localStorage.getItem('wrld-theme')||t}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;if(t==='dark')document.querySelector('meta[name=theme-color]').content='#0a0a0a'})()</script>
+<link rel="icon" href="/logos/favicons/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/logos/favicons/favicon-32x32.png">
+<link rel="apple-touch-icon" href="/logos/favicons/apple-touch-icon.png">
+<link rel="preload" href="/fonts/woff2/Montserrat-VariableFont_wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/woff2/Ubuntu-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/tokens/tokens.css">
+<link rel="stylesheet" href="/tinder/page.css">
+<script defer src="/tinder/page.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the deck</a>
+
+<header class="top">
+  <a class="lockup" href="/" aria-label="WRLD DESIGN home"><span class="mark" aria-hidden="true"></span><b>WRLD</b><small>DESIGN</small></a>
+  <nav class="tabs" aria-label="Views">
+    <button type="button" class="tab" data-view="swipe" aria-pressed="true">Swipe</button>
+    <button type="button" class="tab" data-view="library" aria-pressed="false">Library</button>
+    <button type="button" class="tab" data-view="taste" aria-pressed="false">Taste</button>
+  </nav>
+  <div class="top-end">
+    <button type="button" class="who" data-who hidden>Swiping as <b data-who-name></b></button>
+    <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark">
+      <svg class="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- Swipe ------------------------------------------------------------- -->
+  <section class="view swipe" data-panel="swipe" aria-labelledby="swipe-h">
+    <div class="intro">
+      <h1 id="swipe-h">Yes or no</h1>
+      <p>One design at a time. Every answer is kept, and the Taste tab shows what they add up to.</p>
+    </div>
+
+    <!-- Not a form element on purpose: the site-wide HubSpot embed collects submitted
+         forms, and a name and a passcode are not for it. The button and Enter do the work. -->
+    <div class="unlock" data-unlock role="group" aria-labelledby="unlock-h" hidden>
+      <h2 id="unlock-h">Unlock voting</h2>
+      <p>Anyone can look through the deck. Saving a yes or no takes the team passcode.</p>
+      <label for="voter">Your name</label>
+      <input id="voter" type="text" autocomplete="nickname" maxlength="32" aria-required="true" placeholder="Ridge">
+      <label for="pass">Passcode</label>
+      <input id="pass" type="password" autocomplete="off" aria-required="true">
+      <p class="form-error" data-unlock-error role="alert" hidden></p>
+      <button type="button" class="btn solid" data-unlock-go>Start voting</button>
+    </div>
+
+    <div class="deck-col">
+      <div class="deck-bar">
+        <label class="sr" for="category">Category</label>
+        <select id="category" data-category><option value="">All categories</option></select>
+        <span class="count" data-count aria-live="polite"></span>
+      </div>
+
+      <div class="deck" data-deck aria-label="Design to judge"></div>
+
+      <div class="look" data-look hidden>
+        <button type="button" class="btn" data-look-next>Next design</button>
+        <span>Looking only. Nothing is saved until voting is unlocked.</span>
+      </div>
+    </div>
+
+    <div class="side" data-deck-wrap hidden>
+      <fieldset class="reasons" data-reasons>
+        <legend>What is it about this one? <span>Optional</span></legend>
+      </fieldset>
+
+      <div class="actions">
+        <button type="button" class="act no" data-act="no" aria-label="No" title="No (left arrow)">
+          <svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+        <button type="button" class="act small" data-act="undo" aria-label="Undo the last answer" title="Undo (Z)">
+          <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+        </button>
+        <button type="button" class="act yes" data-act="yes" aria-label="Yes" title="Yes (right arrow)">
+          <svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        </button>
+      </div>
+      <p class="hint">Drag the card, or use the arrow keys: left is no, right is yes, Z undoes.</p>
+    </div>
+
+    <p class="status" data-status role="status"></p>
+  </section>
+
+  <!-- Library ----------------------------------------------------------- -->
+  <section class="view" data-panel="library" aria-labelledby="library-h" hidden>
+    <div class="intro">
+      <h1 id="library-h">Library</h1>
+      <p>Every design with at least one yes, most agreed-on first.</p>
+    </div>
+    <div class="deck-bar">
+      <label class="sr" for="lib-category">Category</label>
+      <select id="lib-category" data-lib-category><option value="">All categories</option></select>
+      <label class="check"><input type="checkbox" data-lib-mine> Only my yeses</label>
+    </div>
+    <div class="grid" data-library></div>
+    <p class="status" data-lib-status role="status"></p>
+  </section>
+
+  <!-- Taste ------------------------------------------------------------- -->
+  <section class="view" data-panel="taste" aria-labelledby="taste-h" hidden>
+    <div class="intro">
+      <h1 id="taste-h">Taste</h1>
+      <p>What the votes add up to. <a href="/tinder/api/taste">Read it as JSON</a>, which is the copy agents use.</p>
+    </div>
+    <div class="taste" data-taste></div>
+    <p class="status" data-taste-status role="status"></p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <p>Previews and designs belong to their authors and are shown from <a href="https://21st.dev" rel="noopener noreferrer">21st.dev</a>. Each card links to its source.</p>
+</footer>
+
+<div class="sr" aria-live="assertive" data-announce></div>
+</body>
+</html>

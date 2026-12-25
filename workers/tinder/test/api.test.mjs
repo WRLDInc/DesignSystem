@@ -1,0 +1,172 @@
+/**
+ * Runs the Worker's fetch handler against a real local D1 (Miniflare, in
+ * memory), so the SQL is exercised and nothing is mocked.
+ *
+ * Run: npm run tinder:test
+ */
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getPlatformProxy } from 'wrangler';
+import worker, { cleanVoter, summarize } from '../src/index.js';
+
+const HERE = join(dirname(fileURLToPath(import.meta.url)), '..');
+const PASS = 'test-only-passcode';
+let proxy;
+let env;
+
+const statements = (file) =>
+  readFileSync(join(HERE, file), 'utf8')
+    .split('\n')
+    .filter((line) => !line.trim().startsWith('--'))
+    .join('\n')
+    .split(/;\s*\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+const call = (method, path, { body, pass, headers } = {}) =>
+  worker.fetch(
+    new Request(`https://wrld.design/tinder/api${path}`, {
+      method,
+      headers: {
+        ...(body ? { 'content-type': 'application/json' } : {}),
+        ...(pass ? { 'x-tinder-passcode': pass } : {}),
+        ...headers,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    }),
+    env
+  );
+const read = async (res) => ({ status: res.status, data: await res.json() });
+
+before(async () => {
+  proxy = await getPlatformProxy({ configPath: join(HERE, 'wrangler.jsonc'), persist: false });
+  // The rate limiter is left out here: it is per Cloudflare location and has its own tests upstream.
+  env = { DB: proxy.env.DB, TINDER_PASSCODE: PASS };
+  await env.DB.batch(statements('schema.sql').map((s) => env.DB.prepare(s)));
+  const seed = statements('seed.sql');
+  for (let i = 0; i < seed.length; i += 50) await env.DB.batch(seed.slice(i, i + 50).map((s) => env.DB.prepare(s)));
+});
+after(async () => {
+  await proxy?.dispose();
+});
+
+test('the seed loads and the deck serves unjudged cards', async () => {
+  const { status, data } = await read(await call('GET', '/deck?voter=ridge&limit=10'));
+  assert.equal(status, 200);
+  assert.equal(data.cards.length, 10);
+  assert.ok(data.total >= 240, `expected the full seed, got ${data.total}`);
+  assert.equal(data.remaining, data.total);
+  const card = data.cards[0];
+  assert.match(card.url, /^https:\/\/21st\.dev\/@/);
+  assert.match(card.preview, /^https:\/\/cdn\.21st\.dev\//);
+  assert.equal(card.tags[0], card.category);
+  assert.ok(data.categories.some((c) => c.category === 'hero'));
+});
+
+test('a category filter only returns that category', async () => {
+  const { data } = await read(await call('GET', '/deck?voter=ridge&category=shader&limit=60'));
+  assert.ok(data.cards.length > 0);
+  assert.ok(data.cards.every((c) => c.category === 'shader'));
+});
+
+test('writes are refused without the passcode, and with the wrong one', async () => {
+  const body = { card_id: '21st:shadcnspace/hero-01', voter: 'ridge', vote: 'yes' };
+  assert.equal((await call('POST', '/votes', { body })).status, 401);
+  assert.equal((await call('POST', '/votes', { body, pass: 'nope' })).status, 401);
+  assert.equal((await call('POST', '/cards', { body: { cards: [] }, pass: 'nope' })).status, 401);
+  assert.equal((await call('POST', '/session', { pass: PASS })).status, 200);
+});
+
+test('with no secret configured every write is refused', async () => {
+  const res = await worker.fetch(
+    new Request('https://wrld.design/tinder/api/session', { method: 'POST', headers: { 'x-tinder-passcode': '' } }),
+    { DB: env.DB }
+  );
+  assert.equal(res.status, 503);
+});
+
+test('a vote is stored, leaves the deck, can be changed and can be undone', async () => {
+  const id = '21st:shadcnspace/hero-01';
+  const yes = await read(await call('POST', '/votes', { pass: PASS, body: { card_id: id, voter: ' Ridge ', vote: 'yes', reasons: ['layout', 'bogus', 'layout'] } }));
+  assert.equal(yes.status, 200);
+  assert.deepEqual(yes.data.reasons, ['layout']);
+
+  const deck = await read(await call('GET', '/deck?voter=ridge&limit=60&category=hero'));
+  assert.ok(!deck.data.cards.some((c) => c.id === id), 'a judged card must not come back');
+  assert.equal(deck.data.remaining, deck.data.total - 1);
+
+  // Another voter still sees it.
+  const other = await read(await call('GET', '/deck?voter=curtis&limit=60&category=hero'));
+  assert.ok(other.data.cards.some((c) => c.id === id));
+
+  const lib = await read(await call('GET', '/library'));
+  assert.equal(lib.data.cards.find((c) => c.id === id).yes, 1);
+
+  await call('POST', '/votes', { pass: PASS, body: { card_id: id, voter: 'ridge', vote: 'no' } });
+  const lib2 = await read(await call('GET', '/library'));
+  assert.ok(!lib2.data.cards.some((c) => c.id === id), 'changing to no takes it out of the library');
+
+  const undo = await read(await call('DELETE', '/votes', { pass: PASS, body: { card_id: id, voter: 'ridge' } }));
+  assert.equal(undo.data.removed, 1);
+  const back = await read(await call('GET', '/deck?voter=ridge&limit=60&category=hero'));
+  assert.equal(back.data.remaining, back.data.total);
+});
+
+test('bad votes are rejected with a clear status', async () => {
+  const post = (body) => call('POST', '/votes', { pass: PASS, body });
+  assert.equal((await post({ card_id: 'x', voter: 'ridge', vote: 'maybe' })).status, 400);
+  assert.equal((await post({ card_id: 'x', voter: '', vote: 'yes' })).status, 400);
+  assert.equal((await post({ card_id: 'no-such-card', voter: 'ridge', vote: 'yes' })).status, 404);
+  const notJson = await worker.fetch(
+    new Request('https://wrld.design/tinder/api/votes', { method: 'POST', headers: { 'x-tinder-passcode': PASS, 'content-type': 'text/plain' }, body: 'hi' }),
+    env
+  );
+  assert.equal(notJson.status, 415);
+  assert.equal((await call('GET', '/votes')).status, 405);
+  assert.equal((await call('GET', '/nope')).status, 404);
+});
+
+test('the taste summary adds votes up by category, tag and reason', async () => {
+  const deck = await read(await call('GET', '/deck?voter=tester&category=shader&limit=60'));
+  const cards = deck.data.cards;
+  assert.ok(cards.length >= 6);
+  for (const [i, c] of cards.slice(0, 6).entries()) {
+    await call('POST', '/votes', { pass: PASS, body: { card_id: c.id, voter: 'tester', vote: i < 5 ? 'yes' : 'no', reasons: i < 5 ? ['motion'] : ['density'] } });
+  }
+  const { status, data } = await read(await call('GET', '/taste'));
+  assert.equal(status, 200);
+  const shader = data.categories.find((c) => c.category === 'shader');
+  assert.deepEqual([shader.yes, shader.no, shader.votes], [5, 1, 6]);
+  assert.equal(shader.yes_rate, 0.83);
+  assert.ok(data.leans_toward.includes('shader'));
+  assert.deepEqual(data.reasons.motion, { yes: 5, no: 0 });
+  assert.deepEqual(data.reasons.density, { yes: 0, no: 1 });
+  assert.equal(data.totals.votes, 6);
+  assert.equal(data.totals.voters, 1);
+  assert.equal(data.top.length, 5);
+});
+
+test('new cards can be added, validated and re-imported safely', async () => {
+  const good = { source: 'manual', name: 'Quiet pricing table', author: 'wrld', url: 'https://example.com/a', preview: 'https://example.com/a.png', category: 'Pricing Section', tags: ['Minimal', 'minimal'] };
+  const bad = { name: 'No link', preview: 'http://insecure.example/x.png', url: 'javascript:alert(1)', category: 'hero' };
+  const first = await read(await call('POST', '/cards', { pass: PASS, body: { cards: [good, bad] } }));
+  assert.equal(first.data.saved, 1);
+  assert.equal(first.data.skipped.length, 1);
+  const again = await read(await call('POST', '/cards', { pass: PASS, body: { cards: [good] } }));
+  assert.equal(again.data.saved, 1);
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n, MAX(tags) AS tags, MAX(category) AS category FROM cards WHERE id = 'manual:wrld/quiet-pricing-table'").first();
+  assert.equal(row.n, 1);
+  assert.equal(row.category, 'pricing-section');
+  assert.deepEqual(JSON.parse(row.tags), ['pricing-section', 'minimal']);
+});
+
+test('voter labels are normalized and summarize() ignores thin evidence', () => {
+  assert.equal(cleanVoter('  Curtis   C. <b> '), 'curtis c b');
+  assert.equal(cleanVoter(null), '');
+  const s = summarize([{ category: 'hero', tags: '["hero","glass"]', yes: 2, no: 0 }], []);
+  assert.deepEqual(s.leans_toward, [], 'two votes is not a lean');
+  assert.equal(s.tags[0].tag, 'glass');
+});
