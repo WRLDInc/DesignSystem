@@ -1,6 +1,7 @@
 // The shapes Nav.astro and Foot.astro take. Keep one NavData per site and give it to both, on every page: an edit there changes the whole site.
-// `attrs` are extra attributes for a link, such as the hook a chat widget listens for.
-export type NavLink = { label: string; href: string; icon: string; text: string; attrs?: Record<string, string> };
+// `attrs` are extra attributes for a link, such as the hook a chat widget listens for. They cannot replace the ones the components set.
+// `acts` marks a link that does something on the page, such as opening the chat. Its address is only where it leads without scripts, so it is never marked as the current page.
+export type NavLink = { label: string; href: string; icon: string; text: string; attrs?: Record<string, string>; acts?: true };
 export type NavArt = 'mark' | 'chat' | 'rack' | 'cut' | 'keys';
 export type NavMenu = { label: string; id: string; card: { title: string; cta: string; href: string; art: NavArt }; links: NavLink[] };
 export type NavItem = NavMenu | { label: string; href: string };

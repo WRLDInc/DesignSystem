@@ -30,7 +30,13 @@
   nav.querySelector('a.seek')?.setAttribute('aria-haspopup', 'dialog');
   const tops = [...nav.querySelectorAll('.ntop[aria-controls]')];
   let open = null, timer;
-  const fit = () => { box.style.height = open ? document.getElementById(open.getAttribute('aria-controls')).offsetHeight + 2 + 'px' : '0px'; };
+  // As tall as the open panel, or as the space under the bar when the window is short: then the panel scrolls.
+  const fit = () => {
+    const full = open ? document.getElementById(open.getAttribute('aria-controls')).offsetHeight + 2 : 0;
+    const room = innerHeight - Math.max(0, box.getBoundingClientRect().top);
+    box.classList.toggle('long', full > room);
+    box.style.height = Math.min(full, room) + 'px';
+  };
   const show = (btn) => {
     clearTimeout(timer);
     if (btn === open) return;
@@ -69,14 +75,22 @@
   const burger = nav.querySelector('.burger'), drawer = nav.querySelector('.drawer');
   drawer.hidden = true; drawer.dataset.ready = '';
   // Everything the open drawer covers, skip link included, leaves the tab order until it closes.
-  let covered = [];
+  let covered = [], frozen = root, overflow = '';
+  // The page is held still where the browser reads the window's own overflow: on the root if the page sets one there, else on the body.
+  // Anywhere else it would make a scroller inside the page, and a sticky menu would leave the screen.
+  const holder = () => {
+    const { overflowX, overflowY } = getComputedStyle(root);
+    return overflowX === 'visible' && overflowY === 'visible' ? document.body : root;
+  };
   const setDrawer = (on) => {
     if (on === !drawer.hidden) return;
     if (on) {
       covered = [];
       for (let el = nav; el !== document.body; el = el.parentElement) covered.push(...[...el.parentElement.children].filter((s) => s !== el && !s.inert));
+      frozen = holder(); overflow = frozen.style.overflow;
     }
-    drawer.hidden = !on; covered.forEach((el) => { el.inert = on; }); burger.setAttribute('aria-expanded', String(on)); document.body.style.overflow = on ? 'hidden' : '';
+    drawer.hidden = !on; covered.forEach((el) => { el.inert = on; }); burger.setAttribute('aria-expanded', String(on));
+    frozen.style.overflow = on ? 'hidden' : overflow;
   };
   burger.addEventListener('click', () => setDrawer(drawer.hidden));
   // A link to a section of this page loads nothing, so the menu lets go of the page itself.
@@ -98,8 +112,8 @@
   // The notched menu has no bar behind it until the page moves under it.
   if (notch) { const f = () => nav.classList.toggle('scrolled', scrollY > 24); addEventListener('scroll', f, { passive: true }); f(); }
 
-  // Tabs: [data-tabs] > [role=tablist] with panels named by aria-controls.
-  document.querySelectorAll('[data-tabs]').forEach((t) => {
+  // Tabs: [data-tabs] > [role=tablist] with panels named by aria-controls. Only the ones inside the menu's own .k27 wrapper: a site may have tabs of its own.
+  (nav.closest('.k27') || document).querySelectorAll('[data-tabs]').forEach((t) => {
     const tabs = [...t.querySelectorAll('[role=tab]')];
     const pick = (i, focus) => tabs.forEach((b, j) => {
       const on = i === j;

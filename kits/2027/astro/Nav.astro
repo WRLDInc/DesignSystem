@@ -15,7 +15,10 @@ const menus = data.items.flatMap((i) => ('links' in i ? [i] : []));
 const lit = menuFor(data.items, path);
 const at = (href: string) => (href === path ? 'page' : undefined);
 const inside = (i: NavItem) => (i === lit ? 'true' : undefined);
-const link = (l: NavLink) => ({ class: 'nl', href: l.href, 'aria-current': at(l.href), ...l.attrs } as const);
+// Each icon is drawn once, at its first link in the panels. The phone menu repeats those links and shows the same drawing.
+const first = new Map(menus.flatMap((m) => m.links).reverse().map((l) => [l.icon, l]));
+const icon = (l: NavLink, repeat = false) => ({ name: l.icon, id: `nav-i-${l.icon}`, copy: repeat || first.get(l.icon) !== l, size: 20 });
+const link = (l: NavLink) => ({ ...l.attrs, class: 'nl', href: l.href, 'aria-current': l.acts ? undefined : at(l.href) } as const);
 ---
 
 <a class="skip" href="#main">Skip to content</a>
@@ -49,7 +52,7 @@ const link = (l: NavLink) => ({ class: 'nl', href: l.href, 'aria-current': at(l.
 								<b>{card.title}</b><em>{card.cta}</em>
 							</a>
 							<div class="tab-links">
-								{links.map((l) => <a {...link(l)}><span class="nl-i"><Icon name={l.icon} size={20} /></span><span><b>{l.label}</b><small>{l.text}</small></span></a>)}
+								{links.map((l) => <a {...link(l)}><span class="nl-i"><Icon {...icon(l)} /></span><span><b>{l.label}</b><small>{l.text}</small></span></a>)}
 							</div>
 						</div>
 					</div>
@@ -64,14 +67,14 @@ const link = (l: NavLink) => ({ class: 'nl', href: l.href, 'aria-current': at(l.
 			<button type="button" class="burger" aria-expanded="false" aria-controls="drawer" aria-label="Menu"><Icon name="menu" size={22} /></button>
 		</div>
 	</div>
-	<div class="drawer" id="drawer">
+	<nav class="drawer" id="drawer" aria-label="Main">
 		{data.items.map((i) => ('links' in i
-			? <details><summary aria-current={inside(i)}>{i.label}<Icon name="chevron-down" size={18} /></summary>{i.links.map((l) => <a {...link(l)}><span class="nl-i"><Icon name={l.icon} size={20} /></span><b>{l.label}</b></a>)}<a class="tlink dcta" href={i.card.href} aria-current={at(i.card.href)}>{i.card.cta}</a></details>
+			? <details><summary aria-current={inside(i)}>{i.label}<Icon name="chevron-down" size={18} /></summary>{i.links.map((l) => <a {...link(l)}><span class="nl-i"><Icon {...icon(l, true)} /></span><b>{l.label}</b></a>)}<a class="tlink dcta" href={i.card.href} aria-current={at(i.card.href)}>{i.card.cta}</a></details>
 			: <a class="dtop" href={i.href} aria-current={at(i.href)}>{i.label}</a>
 		))}
 		<div class="drawer-end">
 			{data.signin && <a class="btn ghost" href={data.signin.href}>{data.signin.label}</a>}
 			<a class="btn" href={data.cta.href}>{data.cta.label}</a>
 		</div>
-	</div>
+	</nav>
 </header>

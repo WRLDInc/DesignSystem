@@ -12,7 +12,7 @@ const menus = data.items.flatMap((i) => ('links' in i ? [i] : [])).slice(0, colu
 	<div class="wrap">
 		<div class="foot-top">
 			<div class="foot-id"><Lockup sub={data.sub} /><address><slot /></address></div>
-			{menus.map((m) => <nav aria-label={m.label}><b>{m.label}</b>{m.links.map((l) => <a href={l.href} {...l.attrs}>{l.label}</a>)}</nav>)}
+			{menus.map((m) => <nav aria-label={m.label}><b>{m.label}</b>{m.links.map((l) => <a {...l.attrs} href={l.href}>{l.label}</a>)}</nav>)}
 		</div>
 		<p class="foot-end"><slot name="end" /></p>
 	</div>

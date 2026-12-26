@@ -554,9 +554,8 @@
 
     /* Nothing may push the document wider than the viewport. */
     html, body { max-width: 100%; }
-    /* On body only. With an overflow on html as well, locking the page while the phone menu is open would make body its own
-       scroller: the menu would leave the screen and the page would jump to the top. */
-    body { overflow-x: clip; }
+    /* On both: an overflow on one of them alone belongs to the window, and phones still lay the page out as wide as what sticks out. */
+    html, body { overflow-x: clip; }
     img, svg, canvas { max-width: 100%; }
 
     @media (max-width: 900px) {
