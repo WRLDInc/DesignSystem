@@ -16,8 +16,8 @@ All notable changes to the WRLD Design System are documented here. This project 
 - **A new wrld.design homepage.** Built from the 2027 kit, it replaces the previous page after a review at `/2027`,
   which now redirects to `/`. The page is `deploy/index.html` with its own files in `deploy/home/`. It adds a canonical
   link, structured data and a share image, and keeps the preview card list, the company links and the WRLD.AI search
-  dialog, opened from the menu or with ⌘K. The site now serves `fonts/woff2/` and `kits/2027/`. Search returns results
-  only once `wrld.design` is an allowed site on the search service (`docs/AI_SEARCH_AGENTS.md`, 3.3).
+  dialog, opened from the menu or with ⌘K. The site now serves `fonts/woff2/` and `kits/2027/`. Search works
+  since `wrld.design` became an allowed site on the search service (`docs/AI_SEARCH_AGENTS.md`, 3.3).
 
 - **Deployment requirements and baseline log.** `docs/DEPLOYMENT_REQUIREMENTS.md` sets what every public WRLD site
   ships with. R1 is the HubSpot embed code (portal `4824142`), verbatim, once in the shared layout, with rules for

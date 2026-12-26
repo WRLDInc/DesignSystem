@@ -4,7 +4,8 @@ December 25, 2026. Four pages reviewed together at final polish: [wrld.tech/2027
 [wrld.one/2027](https://wrld.one/2027), [wrld.design/2027](https://wrld.design/2027/) and
 [wrld.ai/2027](https://wrld.ai/2027/). Each was read in light and dark, at 320, 390, 768, 1024, 1440 and 1920 px, with
 scripts off, and with reduced motion on. Contrast and structure were checked with axe-core, speed with Lighthouse on
-its mobile profile.
+its mobile profile. Three of the four have since become their site's homepage, so `/2027` redirects there on wrld.tech,
+WRLD.one and wrld.design.
 
 🔴 stops someone or breaks a rule of the system. 🟡 slows someone down or weakens the page. 🟢 is worth tidying.
 
