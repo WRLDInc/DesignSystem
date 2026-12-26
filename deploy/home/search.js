@@ -1,4 +1,4 @@
-// Copied from the search dialog in deploy/index.html. When /2027/ becomes the homepage, this is the only copy.
+// Opens the dialog at the end of deploy/index.html. The spec is docs/AI_SEARCH_AGENTS.md, section 5.
 // WRLD.AI search (docs/AI_SEARCH_AGENTS.md §5). Port of wrld.tech's AISearch.astro:
 //    the namespace public endpoint search.wrld.ai answers /search and /chat/completions for
 //    wereallylovedesign (wrld.tech) + wrld-search (help.wrld.tech); this origin must be in its

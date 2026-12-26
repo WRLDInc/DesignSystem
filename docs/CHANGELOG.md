@@ -13,10 +13,11 @@ All notable changes to the WRLD Design System are documented here. This project 
   accessibility notes are in `docs/KIT_2027.md`; the review that shaped it is in `docs/DESIGN_CRITIQUE_2027.md`. No
   token, logo or brand file changed.
 
-- **wrld.design/2027.** The proposed homepage, live beside the current one for review and kept out of search with
-  `noindex`. The site now serves `fonts/woff2/` and `kits/2027/`. It carries the WRLD.AI search dialog from the current
-  homepage, opened from the menu or with ⌘K. As on that homepage, it returns results only once `wrld.design` is an
-  allowed site on the search service (`docs/AI_SEARCH_AGENTS.md`, 3.3).
+- **A new wrld.design homepage.** Built from the 2027 kit, it replaces the previous page after a review at `/2027`,
+  which now redirects to `/`. The page is `deploy/index.html` with its own files in `deploy/home/`. It adds a canonical
+  link, structured data and a share image, and keeps the preview card list, the company links and the WRLD.AI search
+  dialog, opened from the menu or with ⌘K. The site now serves `fonts/woff2/` and `kits/2027/`. Search returns results
+  only once `wrld.design` is an allowed site on the search service (`docs/AI_SEARCH_AGENTS.md`, 3.3).
 
 - **Deployment requirements and baseline log.** `docs/DEPLOYMENT_REQUIREMENTS.md` sets what every public WRLD site
   ships with. R1 is the HubSpot embed code (portal `4824142`), verbatim, once in the shared layout, with rules for
@@ -40,6 +41,9 @@ All notable changes to the WRLD Design System are documented here. This project 
   `docs/QUOTE_DESIGN.md` §2.2. `assets/logos/wrld-mark-black.svg` (the official vector starburst) joins the logo set.
 
 ### Fixed
+
+- **The 2027 menu follows the window.** An open menu panel is measured again when the window is resized, so text that
+  wraps differently no longer leaves it cut off or with a gap (`kits/2027/js/nav.js`).
 
 - **Paper pinned light.** `.wq-sheet` and `.wq-doc` pin the semantic tokens to their light values so a dark page or
   the Design System artifact's dark frame no longer tints quote text near-white on white paper.

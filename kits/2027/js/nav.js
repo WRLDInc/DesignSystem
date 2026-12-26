@@ -30,17 +30,18 @@
   nav.querySelector('a.seek')?.setAttribute('aria-haspopup', 'dialog');
   const tops = [...nav.querySelectorAll('.ntop[aria-controls]')];
   let open = null, timer;
+  const fit = () => { box.style.height = open ? document.getElementById(open.getAttribute('aria-controls')).offsetHeight + 2 + 'px' : '0px'; };
   const show = (btn) => {
     clearTimeout(timer);
     if (btn === open) return;
     tops.forEach((b) => b.setAttribute('aria-expanded', String(b === btn)));
-    if (btn) {
-      box.querySelectorAll('.panel').forEach((p) => { p.hidden = p.id !== btn.getAttribute('aria-controls'); });
-      box.style.height = document.getElementById(btn.getAttribute('aria-controls')).offsetHeight + 2 + 'px';
-    } else box.style.height = '0px';
-    nav.classList.toggle('open', !!btn);
+    if (btn) box.querySelectorAll('.panel').forEach((p) => { p.hidden = p.id !== btn.getAttribute('aria-controls'); });
     open = btn;
+    fit();
+    nav.classList.toggle('open', !!btn);
   };
+  // Text wraps differently at another width or zoom, so an open menu is measured again.
+  addEventListener('resize', () => { if (open) fit(); });
   const hover = matchMedia('(hover: hover) and (pointer: fine)');
   let byHover = 0;
   // A pointer passing by must not hide a menu someone is moving through with the keyboard.

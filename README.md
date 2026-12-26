@@ -344,7 +344,7 @@ straight from the browser because this Worker is assets-only.
 | Annotated reference cards (`/system#agents`) | [`preview/agents-search-overlay.html`](preview/agents-search-overlay.html) · [`preview/agents-answer.html`](preview/agents-answer.html) · [`preview/agents-discovery.html`](preview/agents-discovery.html) |
 | React / shadcn components | [`registry/ui/wrld-search-trigger.tsx`](registry/ui/wrld-search-trigger.tsx) · [`registry/blocks/wrld-search-dialog.tsx`](registry/blocks/wrld-search-dialog.tsx) |
 | Reference Cloudflare McpAgent to build from | [`agents/wrld-search-agent/`](agents/wrld-search-agent/) |
-| The static implementation | [`deploy/index.html`](deploy/index.html) (`#searchBtn`, `#aiDialog`) |
+| The static implementation | [`deploy/index.html`](deploy/index.html) (`#searchBtn`, `#aiDialog`), [`deploy/home/search.js`](deploy/home/search.js), [`deploy/home/search.css`](deploy/home/search.css) |
 
 ### Quotes and agreements
 

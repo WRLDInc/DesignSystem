@@ -153,7 +153,7 @@ Filtering uses metadata attributes indexed per chunk. Built-ins: `folder`, `time
 
 ## 5. The WRLD search overlay — interface and specs
 
-This is the interface every WRLD property ships. wrld.tech's `AISearch.astro` is the first implementation; wrld.design's `deploy/index.html` is the static one; `registry/blocks/wrld-search-dialog.tsx` is the React port for shadcn hosts. The reference card is `preview/agents-search-overlay.html`, listed on `/system#agents`.
+This is the interface every WRLD property ships. wrld.tech's `AISearch.astro` is the first implementation; wrld.design's `deploy/index.html` with `deploy/home/search.js` is the static one; `registry/blocks/wrld-search-dialog.tsx` is the React port for shadcn hosts. The reference card is `preview/agents-search-overlay.html`, listed on `/system#agents`.
 
 ### 5.1 Anatomy
 
