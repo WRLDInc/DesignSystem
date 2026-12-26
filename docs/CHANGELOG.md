@@ -13,6 +13,13 @@ All notable changes to the WRLD Design System are documented here. This project 
   accessibility notes are in `docs/KIT_2027.md`; the review that shaped it is in `docs/DESIGN_CRITIQUE_2027.md`. No
   token, logo or brand file changed.
 
+- **One menu and one footer on every page.** `/system/` and `/styleguide/` now carry the same menu, footer and search as the
+  wrld.design homepage. The links live in `partials/`, and `scripts/build_site.mjs` puts them on each page and marks the
+  current one. The preview filter on `/system/` moved to the top of its side list and stays in view on phones; the
+  styleguide's section links are a row under the menu. The light or dark choice carries across all three pages. In the
+  kit, `chrome.css` holds the menu and footer alone for a site's inner pages, and the Astro menu takes `path`, `place`
+  and per-link `attrs` (`docs/KIT_2027.md`, "On every page of a site").
+
 - **A new wrld.design homepage.** Built from the 2027 kit, it replaces the previous page after a review at `/2027`,
   which now redirects to `/`. The page is `deploy/index.html` with its own files in `deploy/home/`. It adds a canonical
   link, structured data and a share image, and keeps the preview card list, the company links and the WRLD.AI search

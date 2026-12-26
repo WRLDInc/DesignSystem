@@ -174,6 +174,47 @@ if (!existsSync(OVERLAY)) {
 cpSync(OVERLAY, DIST, { recursive: true });
 
 // ---------------------------------------------------------------------------
+// 3a. One menu, one footer, one search dialog for every page of the site.
+//     They live in partials/ (not published) and go where a page has the
+//     markers. styleguide/index.html is re-synced from the Claude Design
+//     project, which drops the markers: a missing one stops the build, so the
+//     page can never ship without its menu. See partials/README.md.
+// ---------------------------------------------------------------------------
+const partial = (name) => readFileSync(join(REPO, 'partials', `${name}.html`), 'utf8').trim();
+const SHELL = { head: partial('head'), header: partial('header'), footer: partial('footer'), search: partial('search') };
+const SHELL_PAGES = [
+  // The home page's own wrapper is already .k27, and its menu sits over the hero.
+  { file: 'index.html', path: '/', inner: false },
+  { file: join('system', 'index.html'), path: '/system/', inner: true },
+  { file: join('styleguide', 'index.html'), path: '/styleguide/', inner: true },
+];
+if (!SHELL.header.includes('{{place}}')) {
+  console.error('Build failed — partials/header.html lost its {{place}} slot (the class that keeps the menu in view).');
+  process.exit(1);
+}
+for (const { file, path, inner } of SHELL_PAGES) {
+  const current = (html) => html.replaceAll(`href="${path}"`, `href="${path}" aria-current="page"`);
+  const header = current(SHELL.header.replace('{{place}}', inner ? ' stick' : ''));
+  const footer = current(SHELL.footer);
+  const parts = {
+    SITE_HEADER: inner ? `<div class="k27 site-top">\n${header}\n</div>` : header,
+    SITE_FOOTER: inner ? `<div class="k27 site-end">\n${footer}\n</div>` : footer,
+    SITE_SEARCH: SHELL.search,
+    ...(inner && { SITE_HEAD: SHELL.head }),
+  };
+  let html = readFileSync(join(DIST, file), 'utf8');
+  for (const [name, part] of Object.entries(parts)) {
+    const marker = `<!--${name}-->`;
+    if (html.split(marker).length !== 2) {
+      console.error(`Build failed — ${file} needs the marker ${marker} exactly once. See partials/README.md.`);
+      process.exit(1);
+    }
+    html = html.replace(marker, () => part);
+  }
+  writeFileSync(join(DIST, file), html);
+}
+
+// ---------------------------------------------------------------------------
 // 3b. Generate the parts of the landing page that must not be hand-maintained:
 //     the preview index (so a new preview card is never silently unlisted)
 //     and the version stamp.

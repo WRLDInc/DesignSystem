@@ -300,6 +300,8 @@ html:has(.k27.k27){scroll-behavior:auto}
 :root .k27.k27 .notch .nav-bar{width:min(100% - 56px,1360px);height:68px;padding:0;display:flex;justify-content:space-between;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;position:relative;z-index:1}
 .k27.k27 .notch::before{content:'';position:absolute;inset:0 0 auto;height:68px;background:color-mix(in srgb,var(--bg) 95%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);opacity:0;transition:opacity .25s;border-radius:0!important}
 .k27.k27 .notch.scrolled::before{opacity:1}
+.k27.k27 .notch.stick::before,.k27.k27 .notch.flow::before{opacity:1}
+:root .k27.k27 .nav.notch.flow{position:relative}
 .k27.k27 .tab{position:absolute;top:0;left:50%;width:680px;margin-left:-340px;background:var(--nk);color:#fafafa;border-radius:0 0 8px 8px!important;filter:drop-shadow(0 12px 20px rgb(0 0 0/.18));--fg:#fafafa;--mut:#a1a1aa;--line:#27272a;--band:var(--nk3);--link:#4da9f7;--bg:var(--nk)}
 .k27.k27 .tab::before,.k27.k27 .tab::after{content:'';position:absolute;top:0;width:12px;height:12px;border-radius:0!important}
 .k27.k27 .tab::before{right:100%;background:radial-gradient(circle at 0 100%,transparent 11.5px,var(--nk) 12px)}
@@ -309,6 +311,9 @@ html:has(.k27.k27){scroll-behavior:auto}
 .k27.k27 .notch .ntop:hover,.k27.k27 .notch .ntop[aria-expanded=true]{background:var(--nk3);color:#fff}
 .k27.k27 .notch .ntop:focus-visible{color:#fff;box-shadow:0 0 0 2px #4da9f7}
 .k27.k27 .notch .ntop .ico{transition:transform .3s}
+.k27.k27 .notch .ntop[aria-current]{color:#fff;background-image:linear-gradient(#1b90f5,#1b90f5);background-size:calc(100% - 26px) 2px;background-position:50% 100%;background-repeat:no-repeat}
+.k27.k27 .notch .nl[aria-current],.k27.k27 .tab-card[aria-current]{background:var(--nk3)}
+.k27.k27 .notch .nl[aria-current] .nl-i{color:var(--link)}
 :root .k27.k27 .notch .tab .panels{position:static;width:auto;margin:0;background:none;border:0;box-shadow:none;transition:height .44s cubic-bezier(.22,1,.36,1),visibility 0s .44s}
 :root .k27.k27 .notch.open .tab .panels{transition:height .44s cubic-bezier(.22,1,.36,1)}
 .k27.k27 .notch.open .panel:not([hidden]){animation:tab-in .22s ease-out .04s backwards}
@@ -322,6 +327,7 @@ html:has(.k27.k27){scroll-behavior:auto}
 .k27.k27 .tab-pic{flex:1;min-height:92px;margin:0 -6px 8px;background:var(--nk);display:grid;place-items:center;overflow:hidden;position:relative}
 .k27.k27 .tab-pic .mark.huge{width:112px;height:112px;background:#fafafa;transition:rotate .8s cubic-bezier(.22,1,.36,1),background .3s}
 .k27.k27 .tab-card:hover .mark.huge{rotate:60deg;background:#1b90f5}
+.k27.k27 .tab-links .nl:last-child:nth-child(odd){grid-column:1/-1}
 .k27.k27 .tab-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;grid-auto-rows:1fr}
 .k27.k27 .tab-links .nl{background:var(--nk2);padding:12px 12px 12px 14px;gap:12px}
 .k27.k27 .tab-links .nl:hover{background:var(--nk3)}
@@ -333,7 +339,7 @@ html:has(.k27.k27){scroll-behavior:auto}
 .k27.k27 .vig.key-in{display:flex;gap:8px;width:auto;padding:16px 16px;background:var(--nk3)}
 .k27.k27 .key-in u{width:8px;height:8px;border-radius:50%!important;background:#fafafa}
 @media(min-width:1080px) and (max-width:1379px){
-.k27.k27 .tab{--wide:min(680px,100vw - 520px);width:456px;margin-left:0;translate:-50%;transition:width .44s cubic-bezier(.22,1,.36,1)}
+.k27.k27 .tab{--wide:min(680px,100vw - 520px);width:var(--rest,456px);margin-left:0;translate:-50%;transition:width .44s cubic-bezier(.22,1,.36,1)}
 .k27.k27 .notch.open .tab{width:var(--wide)}
 .k27.k27 .tab .panel{position:relative;left:50%;width:var(--wide);translate:-50%}
 .k27.k27 .notch .ntop{padding:0 10px;white-space:nowrap}
@@ -361,6 +367,9 @@ html:has(.k27.k27){scroll-behavior:auto}
 .k27.k27 .notch .drawer details[open]{border-color:var(--nk3)}
 .k27.k27 .notch .drawer details .nl{margin-left:2px;padding:9px 0 9px 16px;border-left:1px solid #3f3f46;border-radius:0!important}
 .k27.k27 .notch .drawer .nl small{display:none}
+.k27.k27 .notch .drawer .nl[aria-current]{background:none;border-color:#1b90f5}
+.k27.k27 .notch .drawer summary[aria-current]::after{content:'';order:1;flex:1;margin-left:10px;height:8px;border-radius:0!important;background:radial-gradient(circle at 4px 50%,#1b90f5 3px,transparent 3.6px)}
+.k27.k27 .notch .drawer summary[aria-current] .ico{order:2}
 .k27.k27 .notch .drawer .dcta{margin-left:18px;font-size:16px}
 .k27.k27 .notch .drawer .nl b{font-size:16px}
 .k27.k27 .notch .drawer .btn.ghost{color:#fafafa;box-shadow:inset 0 0 0 1px #52525b}
