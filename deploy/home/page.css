@@ -1,4 +1,4 @@
-/* wrld.design/2027 only. The look comes from /kits/2027/kit.css; this file lays out what is particular to this page. */
+/* The wrld.design homepage only. The look comes from /kits/2027/kit.css; this file lays out what is particular to this page. */
 @font-face { font-family: Montserrat; src: url(/fonts/woff2/Montserrat-VariableFont_wght.woff2) format('woff2'); font-weight: 100 900; font-display: swap }
 @font-face { font-family: Ubuntu; src: url(/fonts/woff2/Ubuntu-Regular.woff2) format('woff2'); font-weight: 400; font-display: swap }
 @font-face { font-family: Ubuntu; src: url(/fonts/woff2/Ubuntu-Medium.woff2) format('woff2'); font-weight: 500; font-display: swap }
@@ -114,3 +114,16 @@ body { margin: 0; background: var(--wrld-bg) }
   .k27.k27 #properties li { width: 160px }
   .k27.k27 .spec .t { font-size: 12px; padding: 2px 4px }
 }
+
+/* Every card in /preview/, listed by the build. */
+.k27.k27 .previews { margin-top: var(--wrld-space-8); border-top: 1px solid var(--line) }
+.k27.k27 .previews summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; font-weight: 500; list-style: none }
+.k27.k27 .previews summary::-webkit-details-marker { display: none }
+.k27.k27 .previews summary::after { content: '+'; font: 400 20px/1 var(--head); color: var(--mut) }
+.k27.k27 .previews[open] summary::after { content: '−' }
+.k27.k27 .previews ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 var(--wrld-space-6); margin: 0; padding: 0 0 var(--wrld-space-4); list-style: none }
+.k27.k27 .previews li a { display: block; padding-block: 6px; color: var(--mut); font-size: 14px }
+.k27.k27 .previews li a::first-letter { text-transform: uppercase }
+.k27.k27 .previews :is(summary, li a):hover { color: var(--link) }
+
+.k27.k27 .foot-end .nb { white-space: nowrap }

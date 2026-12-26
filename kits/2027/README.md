@@ -4,7 +4,7 @@ The look the 2027 WRLD homepages share: a field of dots that draws the hero, a n
 notes, a map key that filters what it names, a falling chevron that says there is more, a ruled services grid and a closing row of turning
 blocks. Plain CSS and JavaScript, no framework and no dependencies.
 
-See it working at [wrld.design/2027](https://wrld.design/2027/). The pattern for each piece, with its states and
+See it working at [wrld.design](https://wrld.design/#new). The pattern for each piece, with its states and
 accessibility notes, is in [`docs/KIT_2027.md`](../../docs/KIT_2027.md).
 
 ## What is here

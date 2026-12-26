@@ -1,4 +1,4 @@
-// wrld.design/2027 only: the token key over the hero, the copy buttons, and the heavier demos, which load when the gallery comes near.
+// The wrld.design homepage only: the token key over the hero, the copy buttons, and the heavier demos, which load when the gallery comes near.
 (() => {
   const all = (s, el = document) => [...el.querySelectorAll(s)], one = (s) => document.querySelector(s);
 
