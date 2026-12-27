@@ -509,6 +509,7 @@ html:has(.k27.k27){scroll-behavior:auto}
 .k27.k27 .notch .seek,.k27.k27 .notch .theme,.k27.k27 .notch .burger{width:44px;height:44px}
 .k27.k27 .notch .seek+.theme{margin-left:0}
 .k27.k27 .notch .burger{display:grid;box-shadow:inset 0 0 0 1px var(--line)}
+.k27.k27 .notch .burger:focus-visible{box-shadow:inset 0 0 0 1px var(--line),var(--ring)}
 :root .k27.k27 .notch .nav-bar{height:60px;width:calc(100% - 40px)}
 .k27.k27 .notch::before{height:60px}
 .k27.k27 .notch .nav-end{gap:8px}
@@ -524,7 +525,9 @@ html:has(.k27.k27){scroll-behavior:auto}
 .k27.k27 .notch .drawer summary[aria-current] .ico{order:2}
 .k27.k27 .notch .drawer .dcta{margin-left:18px;font-size:16px}
 .k27.k27 .notch .drawer .nl b{font-size:16px}
+.k27.k27 .notch .drawer{--ring:0 0 0 2px #4da9f7}
 .k27.k27 .notch .drawer .btn.ghost{color:#fafafa;box-shadow:inset 0 0 0 1px #52525b}
+.k27.k27 .notch .drawer .btn:focus-visible{box-shadow:0 0 0 2px var(--nk),0 0 0 4px #4da9f7}
 }
 @media(max-width:460px){
 .k27.k27 .notch .nav-end>.btn{display:none}

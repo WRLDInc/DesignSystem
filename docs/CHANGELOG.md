@@ -19,7 +19,8 @@ All notable changes to the WRLD Design System are documented here. This project 
   styleguide's section links are a row under the menu. The light or dark choice carries across all three pages. In the
   kit, `chrome.css` holds the menu and footer alone for a site's inner pages, and the Astro menu takes `path`, `place`
   and per-link `attrs` and `acts` (`docs/KIT_2027.md`, "On every page of a site"). The phone menu is a navigation landmark,
-  holds the page still on any site, and reuses the icons the panels draw.
+  holds the page still on any site, and reuses the icons the panels draw. Keyboard focus is visible on its Menu
+  button and on the buttons inside it.
 
 - **A new wrld.design homepage.** Built from the 2027 kit, it replaces the previous page after a review at `/2027`,
   which now redirects to `/`. The page is `deploy/index.html` with its own files in `deploy/home/`. It adds a canonical
