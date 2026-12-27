@@ -57,6 +57,7 @@
     lookMore: true,
     latest: Object.create(null), // card id -> token of the last answer or undo, so a late failure cannot undo a newer step
     down: false,        // the vote store did not answer
+    notice: false,      // the status line holds a notice about an answer that was not saved; it stays until the next answer
     ready: false
   };
 
@@ -214,7 +215,7 @@
         fillCategories($('[data-lib-category]'), data.categories, '');
         state.ready = true;
       }
-      setStatus('');
+      if (!state.notice) setStatus('');   // a notice about an answer that was not saved stays until the next answer
     }).catch(function () {
       if (gen === state.gen) state.down = true;
     }).then(function () {
@@ -390,6 +391,7 @@
     var card = state.queue[0];
     if (!mayAnswer(card, fromNode)) return;
     var reasons = Object.keys(state.reasons).filter(function (r) { return state.reasons[r]; });
+    if (state.notice) { state.notice = false; setStatus(''); }
     state.queue.shift();
     state.seen[card.id] = true;
     state.history.push({ card: card, vote: vote });
@@ -399,13 +401,21 @@
     say((vote === 'yes' ? 'Yes: ' : 'No: ') + card.name);
 
     var token = {};
+    if (state.latest[card.id]) state.latest[card.id].gone = true;
     state.latest[card.id] = token;
-    var voter = state.voter;
+    var voter = state.voter, gen = state.gen;
     write(card.id, function () {
       return api('/votes', { method: 'POST', write: true, body: { card_id: card.id, voter: voter, vote: vote, reasons: reasons } });
     }).then(null, function (err) {
       // Undone or answered again since: that later step owns the card now.
-      if (state.latest[card.id] !== token) return;
+      if (token.gone) return;
+      // The deck has changed since (another category or voter), so the card does not go back on top of it.
+      // The person still has to know that nothing was saved: the card will come round again.
+      if (gen !== state.gen) {
+        if (err.status === 401) { state.pass = ''; store.del(KEY_PASS); showUnlock('The passcode has changed. Enter the new one to keep going.'); resetDeck(); }
+        else { state.notice = true; setStatus('Your answer on "' + card.name + '" was not saved. It will come up again.'); }
+        return;
+      }
       // Put the card back: an answer that was not saved has not been given.
       delete state.seen[card.id];
       state.history = state.history.filter(function (h) { return h.card.id !== card.id; });
@@ -414,7 +424,7 @@
       clearReasons();
       render();
       if (err.status === 401) { state.pass = ''; store.del(KEY_PASS); showUnlock('The passcode has changed. Enter the new one to keep going.'); resetDeck(); }
-      else setStatus(err.status === 429 ? 'Slow down a little: that answer was not saved.' : 'That answer was not saved. It is back on top of the deck.');
+      else { state.notice = true; setStatus(err.status === 429 ? 'Slow down a little: that answer was not saved.' : 'That answer was not saved. It is back on top of the deck.'); }
     });
     leave(fromNode || $('.card.is-top', deckEl), vote === 'yes' ? 1 : -1);
   }
@@ -423,6 +433,8 @@
     if (locked || state.busy || state.dragging) return;
     var last = state.history.pop();
     if (!last) return;
+    if (state.notice) { state.notice = false; setStatus(''); }
+    if (state.latest[last.card.id]) state.latest[last.card.id].gone = true;
     state.latest[last.card.id] = {};
     var voter = state.voter;
     delete state.seen[last.card.id];
@@ -434,6 +446,7 @@
     write(last.card.id, function () {
       return api('/votes', { method: 'DELETE', write: true, body: { card_id: last.card.id, voter: voter } });
     }).catch(function () {
+      state.notice = true;
       setStatus('The earlier answer could not be removed. Answer this card again to replace it.');
     });
   }
@@ -468,6 +481,9 @@
     });
     node.addEventListener('pointermove', function (event) {
       if (!active || event.pointerId !== pointer) return;
+      // No button held and no drag under way: the press ended somewhere this card did not see (released off
+      // the card before it was captured). Forget it, or plain hover would drag the card and a click would answer.
+      if (event.buttons === 0 && !node.classList.contains('is-dragging')) { active = false; return; }
       dx = event.clientX - startX; dy = event.clientY - startY;
       if (!node.classList.contains('is-dragging')) {
         // Let a mostly vertical move scroll the page instead of dragging the card.

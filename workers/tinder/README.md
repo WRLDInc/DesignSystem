@@ -110,7 +110,9 @@ curl -sS https://wrld.design/tinder/api/cards \
 Each card needs a name, an `https` link, an `https` preview image and a category. Cards that miss one are listed
 under `skipped` in the answer. The link is a card's identity: a card sent without an `id` updates the card that already has
 that link (votes stay with it), and only a link the deck has never seen gets a new id. The database keeps one
-card per link, so this holds even for two imports at the same moment.
+card per link, so this holds even for two imports at the same moment. An `id` that already belongs to a card with
+a different link is never moved to the new link: that card is listed under `skipped` and the existing card keeps
+its link and its votes.
 
 **From the full 21st catalog.** The seed came from public category pages, 16 designs a page. Searching the whole
 catalog needs a 21st API key (`API_KEY_21ST`, free at <https://21st.dev/mcp>). With the key in place, search

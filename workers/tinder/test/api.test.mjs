@@ -604,3 +604,125 @@ test('failed vote recovery clears reasons selected for the next design', async (
   assert.deepEqual(Array.from(sent[1].reasons), []);
   assert.deepEqual(Array.from(sent[0].reasons), ['color']);
 });
+
+test('an import cannot hand a voted card\'s id to a different link', async () => {
+  const mine = { id: 'manual:wrld/kept', name: 'Kept design', author: 'wrld', url: 'https://example.com/kept', preview: 'https://example.com/kept.png', category: 'hero' };
+  assert.equal((await read(await call('POST', '/cards', { pass: PASS, body: { cards: [mine] } }))).data.saved, 1);
+  assert.equal((await call('POST', '/votes', { pass: PASS, body: { card_id: mine.id, voter: 'ridge', vote: 'yes' } })).status, 200);
+
+  const other = { ...mine, name: 'Another design', url: 'https://example.com/another', preview: 'https://example.com/another.png' };
+  const fresh = { name: 'Fresh design', author: 'wrld', url: 'https://example.com/fresh', preview: 'https://example.com/fresh.png', category: 'hero' };
+  const res = await read(await call('POST', '/cards', { pass: PASS, body: { cards: [fresh, other] } }));
+  assert.equal(res.data.saved, 1, 'the card with a free id is still saved');
+  assert.deepEqual(res.data.skipped.map((s) => s.index), [1], 'the card that reuses an id is reported by its place in the request');
+
+  const row = await env.DB.prepare('SELECT name, url FROM cards WHERE id = ?1').bind(mine.id).first();
+  assert.deepEqual({ ...row }, { name: 'Kept design', url: 'https://example.com/kept' }, 'the voted card keeps its link');
+  const gone = await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE url = 'https://example.com/another'").first();
+  assert.equal(gone.n, 0);
+
+  // The same card sent again with its own link is an ordinary update.
+  const renamed = await read(await call('POST', '/cards', { pass: PASS, body: { cards: [{ ...mine, name: 'Kept design, renamed' }] } }));
+  assert.equal(renamed.data.saved, 1);
+  assert.equal((await env.DB.prepare('SELECT name FROM cards WHERE id = ?1').bind(mine.id).first()).name, 'Kept design, renamed');
+  await call('DELETE', '/votes', { pass: PASS, body: { card_id: mine.id, voter: 'ridge' } });
+});
+
+test('a long category is stored the same however many times it is cleaned', async () => {
+  // 48 characters in, the cut lands right after a dash.
+  const category = 'a'.repeat(47) + ' section with a long tail';
+  const card = { name: 'Long category', author: 'wrld', url: 'https://example.com/long-category', preview: 'https://example.com/long.png', category, tags: [category] };
+  assert.equal((await read(await call('POST', '/cards', { pass: PASS, body: { cards: [card] } }))).data.saved, 1);
+  const row = await env.DB.prepare("SELECT category, tags FROM cards WHERE url = 'https://example.com/long-category'").first();
+  assert.equal(row.category, 'a'.repeat(47), 'no dash is left at the cut');
+  const again = { ...card, category: row.category };
+  await call('POST', '/cards', { pass: PASS, body: { cards: [again] } });
+  assert.equal((await env.DB.prepare("SELECT category FROM cards WHERE url = 'https://example.com/long-category'").first()).category, row.category);
+  const deck = await read(await call('GET', `/deck?category=${row.category}&limit=5`));
+  assert.equal(deck.data.cards.length, 1, 'the stored category finds its card');
+});
+
+test('hover after a press that ended off the card does not drag it', () => {
+  const page = readFileSync(join(HERE, '../../deploy/tinder/page.js'), 'utf8');
+  const start = page.indexOf('  function attachDrag(node)');
+  const end = page.indexOf('  // ---- library', start);
+  assert.ok(start >= 0 && end > start);
+  const handlers = {};
+  const classes = new Set();
+  const node = {
+    addEventListener: (name, handler) => { handlers[name] = handler; },
+    classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name) },
+    style: {}, offsetWidth: 100, setPointerCapture() {},
+  };
+  const votes = [];
+  const state = { dragging: false };
+  runInNewContext(page.slice(start, end) + '\nattachDrag(node);', {
+    node, state, $: () => ({ style: {} }), decide: (vote) => votes.push(vote), render() {}, setTimeout,
+  });
+  const event = (x, y, type, buttons) => ({
+    pointerId: 1, isPrimary: true, button: 0, buttons, target: { closest: () => false },
+    clientX: x, clientY: y, timeStamp: 100 + x + y, type,
+  });
+  // Press, move straight down (the card is not captured), release somewhere the card never hears about.
+  handlers.pointerdown(event(0, 0, 'pointerdown', 1));
+  handlers.pointermove(event(0, 80, 'pointermove', 1));
+  // Back over the card with no button held.
+  handlers.pointermove(event(60, 10, 'pointermove', 0));
+  handlers.pointermove(event(90, 10, 'pointermove', 0));
+  assert.equal(state.dragging, false, 'hover is not a drag');
+  assert.equal(classes.has('is-dragging'), false);
+  assert.equal(node.style.transform, undefined, 'the card stays where it is');
+  handlers.pointerup(event(90, 10, 'pointerup', 0));
+  assert.deepEqual(votes, [], 'and a click afterwards answers nothing');
+
+  // A real drag still answers, and a release with the button already up ends it.
+  handlers.pointerdown(event(0, 0, 'pointerdown', 1));
+  handlers.pointermove(event(30, 0, 'pointermove', 1));
+  handlers.pointermove(event(60, 0, 'pointermove', 1));
+  handlers.pointerup(event(60, 0, 'pointerup', 0));
+  assert.deepEqual(votes, ['yes']);
+});
+
+test('a save that fails after the deck changed is reported, and the notice outlives a refill', async () => {
+  const page = readFileSync(join(HERE, '../../deploy/tinder/page.js'), 'utf8');
+  const cut = (from, to) => { const a = page.indexOf(from); const b = page.indexOf(to, a); assert.ok(a >= 0 && b > a, from); return page.slice(a, b); };
+  const a = { id: 'a', name: 'A', url: 'https://example.com/a' };
+  const b = { id: 'b', name: 'B', url: 'https://example.com/b' };
+  const state = {
+    gen: 0, queue: [a], reasons: {}, seen: Object.create(null), latest: Object.create(null), history: [],
+    remaining: 1, voter: 'ridge', category: '', reasonList: ['layout'], ready: true, notice: false,
+  };
+  const status = [];
+  let rejectVote;
+  const failed = new Promise((resolve, reject) => { rejectVote = reject; });
+  const context = runInNewContext([
+    cut('  function refill(', '  function resetDeck()'),
+    cut('  function decide(vote, fromNode)', '  function undo()'),
+    '({ refill, decide })',
+  ].join('\n'), {
+    state, locked: false, deckEl: {}, $: () => null, encodeURIComponent,
+    mayAnswer: () => true, clearReasons() {}, say() {}, leave() {}, render() {}, httpsOnly: (url) => url,
+    setStatus: (text) => status.push(text), waitForWrites: () => Promise.resolve(),
+    write: (id, send) => send(),
+    api: (path) => (path === '/votes' ? failed : Promise.resolve({ cards: [b], remaining: 1, total: 2 })),
+  });
+  context.decide('yes');
+  // The person switches category while the answer is on its way: the deck starts over.
+  state.gen += 1; state.queue = []; state.seen = Object.create(null); state.latest = Object.create(null); state.history = [];
+  rejectVote(new Error('offline'));
+  await new Promise(setImmediate);
+  assert.match(status.at(-1), /Your answer on "A" was not saved/);
+  assert.deepEqual(Array.from(state.queue, (card) => card.id), [], 'the old card is not put on top of the new deck');
+
+  // A deck read that succeeds afterwards leaves the notice alone.
+  context.refill();
+  await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  assert.match(status.at(-1), /Your answer on "A" was not saved/);
+  assert.deepEqual(Array.from(state.queue, (card) => card.id), ['b']);
+
+  // The next answer clears it.
+  context.decide('no');
+  assert.equal(status.at(-1), '');
+  assert.equal(state.notice, false);
+});

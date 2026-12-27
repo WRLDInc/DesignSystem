@@ -57,8 +57,8 @@ const slug = (value) =>
   String(value ?? '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48);
+    .slice(0, 48)
+    .replace(/^-+|-+$/g, '');
 
 const parseList = (text) => {
   try {
@@ -343,6 +343,10 @@ async function taste(env) {
 // or else source, author and name plus a short hash of the link, so two
 // designs never share a generated id (names in other scripts, or long names
 // with the same beginning, would otherwise collide).
+//
+// An id sent with a new link may already belong to another design. That card
+// keeps its link and its votes: the import of the new one is skipped and
+// reported, never written over the old one.
 // ---------------------------------------------------------------------------
 async function addCards(request, env) {
   const refused = await refuseWrite(request, env);
@@ -354,6 +358,7 @@ async function addCards(request, env) {
 
   const now = new Date().toISOString();
   const statements = [];
+  const indexes = [];   // statements[i] is the card at body.cards[indexes[i]]
   const skipped = [];
   for (const [index, raw] of body.cards.entries()) {
     const name = cleanText(raw?.name, 120);
@@ -378,13 +383,24 @@ async function addCards(request, env) {
            preview = excluded.preview, category = excluded.category, tags = excluded.tags,
            likes = excluded.likes, active = 1
          ON CONFLICT (id) DO UPDATE SET source = excluded.source, name = excluded.name, author = excluded.author,
-           url = excluded.url, preview = excluded.preview, category = excluded.category, tags = excluded.tags,
-           likes = excluded.likes, active = 1`
+           preview = excluded.preview, category = excluded.category, tags = excluded.tags,
+           likes = excluded.likes, active = 1
+           WHERE cards.url = excluded.url`
       ).bind(id, source, name, author, url, preview, category, JSON.stringify(tags), cleanText(raw.likes, 12), now)
     );
+    indexes.push(index);
   }
-  if (statements.length) await env.DB.batch(statements);
-  return json({ ok: true, saved: statements.length, skipped });
+  let saved = 0;
+  if (statements.length) {
+    const results = await env.DB.batch(statements);
+    results.forEach((result, i) => {
+      // No row written: the id belongs to a card with another link.
+      if (result?.meta?.changes === 0) skipped.push({ index: indexes[i], reason: 'that id belongs to another design' });
+      else saved += 1;
+    });
+  }
+  skipped.sort((a, b) => a.index - b.index);
+  return json({ ok: true, saved, skipped });
 }
 
 export default {
