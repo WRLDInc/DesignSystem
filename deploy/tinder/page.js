@@ -32,7 +32,7 @@
   // The same rule the vote store applies (cleanVoter in workers/tinder/src/index.js): letters and digits in any
   // script, spaces, _ and -. A name with none of those would be refused on every answer, so it is caught here.
   var NOT_NAME; try { NOT_NAME = new RegExp('[^\\p{L}\\p{N} _-]', 'gu'); } catch (e) { NOT_NAME = /[^a-z0-9 _-]/g; }
-  var cleanVoter = function (value) { return String(value || '').trim().toLowerCase().replace(NOT_NAME, '').replace(/\s+/g, ' ').slice(0, 32); };
+  var cleanVoter = function (value) { return String(value || '').trim().toLowerCase().replace(NOT_NAME, '').replace(/\s+/g, ' ').slice(0, 32).trim(); };
   var newSeed = function () { return 1 + Math.floor(Math.random() * 1000001); };
   var reduced = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; };
 

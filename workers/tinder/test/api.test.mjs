@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { getPlatformProxy } from 'wrangler';
 import worker, { cleanVoter, summarize } from '../src/index.js';
 
@@ -160,6 +161,9 @@ test('bad votes are rejected with a clear status', async () => {
   const post = (body) => call('POST', '/votes', { pass: PASS, body });
   assert.equal((await post({ card_id: 'x', voter: 'ridge', vote: 'maybe' })).status, 400);
   assert.equal((await post({ card_id: 'x', voter: '', vote: 'yes' })).status, 400);
+  const blank = await read(await post({ card_id: '21st:shadcnspace/hero-01', voter: '! !', vote: 'yes' }));
+  assert.equal(blank.status, 400);
+  assert.equal(blank.data.error, 'voter_needed');
   assert.equal((await post({ card_id: 'no-such-card', voter: 'ridge', vote: 'yes' })).status, 404);
   const notJson = await worker.fetch(
     new Request('https://wrld.design/tinder/api/votes', { method: 'POST', headers: { 'x-tinder-passcode': PASS, 'content-type': 'text/plain' }, body: 'hi' }),
@@ -248,6 +252,8 @@ test('voter labels are normalized and summarize() ignores thin evidence', () => 
   assert.equal(cleanVoter(null), '');
   assert.equal(cleanVoter('  José 李 '), 'josé 李', 'names in any script are kept');
   assert.equal(cleanVoter('...'), '', 'punctuation alone is not a name');
+  assert.equal(cleanVoter('! !'), '', 'removing punctuation must not leave a space-only name');
+  assert.equal(cleanVoter('! José 李 !'), 'josé 李', 'trim spaces exposed by removing punctuation');
   const s = summarize([{ category: 'hero', tags: '["hero","glass"]', yes: 2, no: 0 }], []);
   assert.deepEqual(s.leans_toward, [], 'two votes is not a lean');
   assert.equal(s.tags[0].tag, 'glass');
@@ -260,4 +266,16 @@ test('voter labels are normalized and summarize() ignores thin evidence', () => 
   ], []);
   assert.deepEqual(edge.leans_toward, ['cta']);
   assert.deepEqual(edge.leans_away, ['text']);
+});
+
+test('the page and API use the same voter normalization', () => {
+  const page = readFileSync(join(HERE, '../../deploy/tinder/page.js'), 'utf8');
+  const start = page.indexOf('  var NOT_NAME;');
+  const end = page.indexOf('  var newSeed', start);
+  assert.ok(start >= 0 && end > start, 'the page normalization is present');
+  const normalize = runInNewContext(page.slice(start, end) + '\ncleanVoter;');
+  for (const value of ['', '...', '! !', ' !   ! ', '  Curtis   C. <b> ', '  José 李 ', '! José 李 !', '_-', 'a'.repeat(31) + ' b']) {
+    assert.equal(normalize(value), cleanVoter(value), `client and API agree for ${JSON.stringify(value)}`);
+  }
+  assert.equal(normalize('! !'), '', 'unlock must reject a punctuation-only name');
 });

@@ -37,7 +37,8 @@ export const cleanVoter = (value) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N} _-]/gu, '')
     .replace(/\s+/g, ' ')
-    .slice(0, 32);
+    .slice(0, 32)
+    .trim();
 
 const cleanText = (value, max) => String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 
