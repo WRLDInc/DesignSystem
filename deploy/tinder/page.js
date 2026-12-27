@@ -11,7 +11,6 @@
   'use strict';
 
   var API = '/tinder/api';
-  var SIGN_IN = API + '/my/login';
   var REASON_LABELS = { layout: 'Layout', motion: 'Motion', color: 'Color', type: 'Type', texture: 'Texture', density: 'Density' };
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
