@@ -113,6 +113,7 @@
   var whoBtn = $('[data-who]');
 
   function showUnlock(message) {
+    show('swipe');
     deckParts.forEach(function (part) { part.hidden = true; });
     locked = true;
     lookRow.hidden = false;
@@ -190,7 +191,7 @@
     var query = '?category=' + encodeURIComponent(state.category) + '&limit=24' +
       (look ? '&seed=' + state.seed + '&offset=' + state.offset : '&voter=' + encodeURIComponent(state.voter));
     // Let answers already sent land first, so the store's count of what is left needs no correcting here.
-    var settled = look ? Promise.resolve() : Promise.all(Object.keys(chains).map(function (id) { return chains[id]; }));
+    var settled = look ? Promise.resolve() : waitForWrites();
     settled.then(function () { return api('/deck' + query); }).then(function (data) {
       if (gen !== state.gen) return;   // the category or the voter changed while this was on its way
       var have = {};
@@ -333,6 +334,9 @@
   // Writes for one card run one after another, in the order they were asked for, so an undo can never
   // overtake the answer it undoes and a new answer can never be erased by a late undo.
   var chains = {};
+  function waitForWrites() {
+    return Promise.all(Object.keys(chains).map(function (id) { return chains[id]; }));
+  }
   function write(cardId, send) {
     var next = (chains[cardId] || Promise.resolve()).then(send);
     chains[cardId] = next.catch(function () {});
@@ -510,7 +514,7 @@
     var moreBtn = $('[data-lib-more]');
     var seq = ++librarySeq;   // only the newest request may paint
     var mine = $('[data-lib-mine]').checked;
-    if (!append) { libraryShown = 0; moreBtn.hidden = true; }
+    if (!append) { libraryShown = 0; moreBtn.hidden = true; grid.textContent = ''; }
     if (mine && !cleanVoter(state.voter)) {
       grid.textContent = '';
       status.textContent = 'Unlock voting on the Swipe tab first. Your own yeses show here after that.';
@@ -520,8 +524,10 @@
       '&limit=' + LIBRARY_PAGE + '&offset=' + libraryShown;
     status.textContent = 'Loading.';
     moreBtn.disabled = true;
-    api('/library' + query).then(function (data) {
-      if (seq !== librarySeq) return;
+    waitForWrites().then(function () {
+      if (seq === librarySeq) return api('/library' + query);
+    }).then(function (data) {
+      if (seq !== librarySeq || !data) return;
       if (!append) grid.textContent = '';
       libraryShown += data.cards.length;
       data.cards.forEach(function (card) {
@@ -583,9 +589,12 @@
     var root = $('[data-taste]');
     var status = $('[data-taste-status]');
     var seq = ++tasteSeq;   // only the newest request may paint
+    root.textContent = '';
     status.textContent = 'Loading.';
-    api('/taste').then(function (data) {
-      if (seq !== tasteSeq) return;
+    waitForWrites().then(function () {
+      if (seq === tasteSeq) return api('/taste');
+    }).then(function (data) {
+      if (seq !== tasteSeq || !data) return;
       root.textContent = '';
       var totals = panel('So far', true);
       var stats = el('div', 'stats');

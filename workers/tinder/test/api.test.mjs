@@ -279,3 +279,88 @@ test('the page and API use the same voter normalization', () => {
   }
   assert.equal(normalize('! !'), '', 'unlock must reject a punctuation-only name');
 });
+
+test('Library and Taste wait for pending votes and undos', async () => {
+  const page = readFileSync(join(HERE, '../../deploy/tinder/page.js'), 'utf8');
+  const section = (start, end) => {
+    const from = page.indexOf(start);
+    const to = page.indexOf(end, from);
+    assert.ok(from >= 0 && to > from);
+    return page.slice(from, to);
+  };
+  const element = () => ({
+    textContent: '', hidden: false, disabled: false, checked: false, value: '',
+    children: [], appendChild(child) { this.children.push(child); },
+  });
+  const nodes = Object.fromEntries(['[data-library]', '[data-lib-status]', '[data-lib-more]', '[data-lib-mine]',
+    '[data-lib-category]', '[data-taste]', '[data-taste-status]'].map((selector) => [selector, element()]));
+  let saved = 0;
+  const calls = [];
+  const context = runInNewContext([
+    section('  var chains = {};', '  // Send the top card'),
+    section('  var LIBRARY_PAGE =', "  $('[data-lib-category]').addEventListener"),
+    section('  function panel(title, wide)', '  // ---- start'),
+    '({ write, loadLibrary, loadTaste })',
+  ].join('\n'), {
+    $: (selector) => nodes[selector],
+    state: { voter: 'ridge' },
+    cleanVoter: (value) => value,
+    httpsOnly: (value) => value,
+    shot: () => element(),
+    el: () => element(),
+    REASON_LABELS: {},
+    api: (path) => {
+      calls.push(path);
+      if (path.startsWith('/library')) return Promise.resolve({ cards: saved ? [{ url: 'https://example.com/', name: 'Design', yes: 1, no: 0, category: 'hero' }] : [], more: false });
+      return Promise.resolve({ totals: { votes: saved, voters: saved, cards: 1 }, leans_toward: [], leans_away: [], categories: [], tags: [], reasons: {} });
+    },
+  });
+
+  for (const [action, result] of [['vote', 1], ['undo', 0]]) {
+    let finish;
+    const pending = new Promise((resolve) => { finish = resolve; });
+    const write = context.write('card', () => pending.then(() => { saved = result; }));
+    context.loadLibrary(false);
+    context.loadTaste();
+    await new Promise(setImmediate);
+    assert.equal(calls.length, 0, `${action}: neither view reads before the write settles`);
+    finish();
+    await write;
+    await new Promise(setImmediate);
+    assert.equal(calls.length, 2, `${action}: both views read after the write`);
+    assert.equal(nodes['[data-lib-status]'].textContent === '', !!result);
+    assert.equal(nodes['[data-taste-status]'].textContent === '', !!result);
+    calls.length = 0;
+  }
+
+  let reject;
+  const pending = new Promise((resolve, fail) => { reject = fail; });
+  const failed = context.write('card', () => pending).catch(() => {});
+  context.loadLibrary(false);
+  nodes['[data-lib-category]'].value = 'hero';
+  context.loadLibrary(false);
+  context.loadTaste();
+  reject(new Error('write failed'));
+  await failed;
+  await new Promise(setImmediate);
+  assert.equal(calls.length, 2, 'a failed write does not block the latest view requests');
+  assert.match(calls[0], /category=hero/, 'an obsolete filter request is discarded');
+});
+
+test('opening unlock controls returns to the Swipe view', () => {
+  const page = readFileSync(join(HERE, '../../deploy/tinder/page.js'), 'utf8');
+  const start = page.indexOf('  function showUnlock(message)');
+  const end = page.indexOf('  function showDeck()', start);
+  assert.ok(start >= 0 && end > start);
+  const shown = [];
+  const input = { value: 'Ridge' };
+  const context = {
+    show: (view) => shown.push(view),
+    deckParts: [], deckEl: { classList: { add() {} } },
+    lookRow: {}, unlockForm: {}, whoBtn: {}, unlockError: {},
+    state: { voter: 'Ridge' }, $: () => input,
+  };
+  runInNewContext(page.slice(start, end) + "\nshowUnlock('');", context);
+  assert.deepEqual(shown, ['swipe']);
+  assert.equal(context.unlockForm.hidden, false);
+});
