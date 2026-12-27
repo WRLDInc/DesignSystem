@@ -40,7 +40,7 @@
     voter: store.get(KEY_VOTER),
     pass: store.get(KEY_PASS),
     queue: [],          // cards waiting, top first
-    seen: {},           // ids judged in this visit, so a refill never repeats one
+    seen: Object.create(null), // ids judged in this visit, so a refill never repeats one
     history: [],        // [{card, vote}] for undo
     remaining: 0,
     total: 0,
@@ -55,7 +55,7 @@
     seed: newSeed(),    // looking only: a fixed shuffle to page through, since nothing is saved
     offset: 0,
     lookMore: true,
-    latest: {},         // card id -> token of the last answer or undo, so a late failure cannot undo a newer step
+    latest: Object.create(null), // card id -> token of the last answer or undo, so a late failure cannot undo a newer step
     down: false,        // the vote store did not answer
     ready: false
   };
@@ -194,7 +194,7 @@
     var settled = look ? Promise.resolve() : waitForWrites();
     settled.then(function () { return api('/deck' + query); }).then(function (data) {
       if (gen !== state.gen) return;   // the category or the voter changed while this was on its way
-      var have = {};
+      var have = Object.create(null);
       state.queue.forEach(function (c) { have[c.id] = true; });
       data.cards.forEach(function (card) {
         if (!have[card.id] && !state.seen[card.id] && httpsOnly(card.url)) state.queue.push(card);
@@ -229,7 +229,7 @@
 
   function resetDeck() {
     state.gen += 1;
-    state.queue = []; state.seen = {}; state.history = []; state.latest = {};
+    state.queue = []; state.seen = Object.create(null); state.history = []; state.latest = Object.create(null);
     clearReasons();
     state.seed = newSeed(); state.offset = 0; state.lookMore = true; state.down = false;
     render();
@@ -333,7 +333,7 @@
 
   // Writes for one card run one after another, in the order they were asked for, so an undo can never
   // overtake the answer it undoes and a new answer can never be erased by a late undo.
-  var chains = {};
+  var chains = Object.create(null);
   function waitForWrites() {
     return Promise.all(Object.keys(chains).map(function (id) { return chains[id]; }));
   }
@@ -443,10 +443,9 @@
   });
 
   document.addEventListener('keydown', function (event) {
-    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
     if (currentView() !== 'swipe') return;
-    var tag = (event.target.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+    if (event.target.isContentEditable || (event.target.closest && event.target.closest('input, select, textarea, button, a'))) return;
     if (event.key === 'ArrowRight') { event.preventDefault(); decide('yes'); }
     else if (event.key === 'ArrowLeft') { event.preventDefault(); decide('no'); }
     else if (event.key === 'z' || event.key === 'Z' || event.key === 'Backspace') { event.preventDefault(); undo(); }
@@ -458,7 +457,7 @@
     var yes = $('.stamp.yes', node), no = $('.stamp.no', node);
 
     node.addEventListener('pointerdown', function (event) {
-      if (event.button !== 0 || event.target.closest('a, button')) return;
+      if (state.dragging || event.isPrimary === false || event.button !== 0 || event.target.closest('a, button')) return;
       active = true; pointer = event.pointerId;
       startX = lastX = event.clientX; startY = event.clientY; lastT = event.timeStamp; dx = dy = speed = 0;
       node.classList.remove('settle');

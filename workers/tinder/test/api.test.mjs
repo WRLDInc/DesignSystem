@@ -351,7 +351,7 @@ test('Library and Taste wait for pending votes and undos', async () => {
   let saved = 0;
   const calls = [];
   const context = runInNewContext([
-    section('  var chains = {};', '  // Send the top card'),
+    section('  var chains = Object.create(null);', '  // Send the top card'),
     section('  var LIBRARY_PAGE =', "  $('[data-lib-category]').addEventListener"),
     section('  function panel(title, wide)', '  // ---- start'),
     '({ write, loadLibrary, loadTaste })',
@@ -417,4 +417,108 @@ test('opening unlock controls returns to the Swipe view', () => {
   runInNewContext(page.slice(start, end) + "\nshowUnlock('');", context);
   assert.deepEqual(shown, ['swipe']);
   assert.equal(context.unlockForm.hidden, false);
+});
+
+test('deck tracking accepts IDs that are object prototype names', async () => {
+  const page = readFileSync(join(HERE, '../../deploy/tinder/page.js'), 'utf8');
+  const extract = (start, end) => page.slice(page.indexOf(start), page.indexOf(end, page.indexOf(start)));
+  const ids = ['constructor', '__proto__', 'toString'];
+  const cards = ids.map((id) => ({ id, url: 'https://example.com/' + id }));
+  const state = { gen: 0, queue: [], seen: Object.create(null), latest: Object.create(null), reasonList: ['layout'], ready: true };
+  const context = runInNewContext([
+    extract('  function refill()', "  $('[data-category]').addEventListener"),
+    extract('  var chains = Object.create(null);', '  // Send the top card'),
+    '({ refill, resetDeck, write })',
+  ].join('\n'), {
+    state,
+    locked: false, encodeURIComponent,
+    waitForWrites: undefined,
+    api: () => Promise.resolve({ cards, total: 3, remaining: 3 }),
+    httpsOnly: (url) => url, setStatus() {}, render() {}, clearReasons() {}, newSeed: () => 1,
+  });
+  context.refill();
+  await new Promise(setImmediate);
+  assert.deepEqual(Array.from(state.queue, (card) => card.id), ids);
+  // The next reset must keep the same safe ID tracking.
+  context.resetDeck();
+  await new Promise(setImmediate);
+  assert.deepEqual(Array.from(state.queue, (card) => card.id), ids);
+  let release;
+  const order = [];
+  const first = context.write('__proto__', () => new Promise((resolve) => { release = () => { order.push(1); resolve(); }; }));
+  const second = context.write('__proto__', () => { order.push(2); });
+  await new Promise(setImmediate);
+  assert.deepEqual(order, []);
+  release();
+  await Promise.all([first, second]);
+  assert.deepEqual(order, [1, 2]);
+});
+
+test('keyboard shortcuts do not activate from controls or repeat', () => {
+  const page = readFileSync(join(HERE, '../../deploy/tinder/page.js'), 'utf8');
+  const start = page.indexOf("  document.addEventListener('keydown'");
+  const end = page.indexOf('  // ---- drag', start);
+  assert.ok(start >= 0 && end > start);
+  let keydown;
+  const actions = [];
+  runInNewContext(page.slice(start, end), {
+    document: { addEventListener: (_, listener) => { keydown = listener; } },
+    currentView: () => 'swipe',
+    decide: (vote) => actions.push(vote),
+    undo: () => actions.push('undo'),
+  });
+  const send = (key, interactive = false, repeat = false, editable = false) => {
+    let prevented = false;
+    keydown({ key, repeat, target: { isContentEditable: editable, closest: () => interactive }, preventDefault: () => { prevented = true; } });
+    return prevented;
+  };
+  assert.equal(send('ArrowRight'), true);
+  assert.equal(send('z'), true);
+  assert.equal(send('ArrowLeft', true), false);
+  assert.equal(send('Backspace', true), false);
+  assert.equal(send('ArrowRight', false, true), false);
+  assert.equal(send('z', false, true), false);
+  assert.equal(send('z', false, false, true), false);
+  assert.deepEqual(actions, ['yes', 'undo']);
+});
+
+test('a second pointer cannot take over an active swipe', () => {
+  const page = readFileSync(join(HERE, '../../deploy/tinder/page.js'), 'utf8');
+  const start = page.indexOf('  function attachDrag(node)');
+  const end = page.indexOf('  // ---- library', start);
+  assert.ok(start >= 0 && end > start);
+  const handlers = {};
+  const classes = new Set();
+  const node = {
+    addEventListener: (name, handler) => { handlers[name] = handler; },
+    classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name) },
+    style: {}, offsetWidth: 100, setPointerCapture() {},
+  };
+  const votes = [];
+  const state = { dragging: false };
+  const marker = { style: {} };
+  runInNewContext(page.slice(start, end) + '\nattachDrag(node);', {
+    node, state, $: () => marker, decide: (vote) => votes.push(vote), render() {}, setTimeout,
+  });
+  const event = (id, x, type, primary = true) => ({
+    pointerId: id, isPrimary: primary, button: 0, target: { closest: () => false },
+    clientX: x, clientY: 0, timeStamp: x + 100, type,
+  });
+  handlers.pointerdown(event(1, 0, 'pointerdown'));
+  handlers.pointerdown(event(2, 0, 'pointerdown', false));
+  handlers.pointermove(event(2, -60, 'pointermove', false));
+  handlers.pointerup(event(2, -60, 'pointerup', false));
+  assert.deepEqual(votes, []);
+  handlers.pointermove(event(1, 60, 'pointermove'));
+  handlers.pointerdown(event(2, 0, 'pointerdown'));
+  handlers.pointermove(event(2, -60, 'pointermove'));
+  handlers.pointerup(event(2, -60, 'pointerup'));
+  handlers.pointerup(event(1, 60, 'pointerup'));
+  assert.deepEqual(votes, ['yes']);
+  assert.equal(state.dragging, false);
+  handlers.pointerdown(event(1, 0, 'pointerdown'));
+  handlers.pointerdown(event(1, 0, 'pointerdown'));
+  handlers.pointermove(event(1, 60, 'pointermove'));
+  handlers.pointerup(event(1, 60, 'pointerup'));
+  assert.deepEqual(votes, ['yes', 'yes'], 'a press released outside before dragging must not block the next swipe');
 });
