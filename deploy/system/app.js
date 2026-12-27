@@ -385,7 +385,8 @@
     backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
 
     document.addEventListener("keydown", (e) => {
-      if (backdrop.hidden) return;
+      // Search opens over this dialog, and then the keys are its own.
+      if (backdrop.hidden || document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") { closeModal(); return; }
       // Trap Tab inside the dialog — otherwise it leaks onto the page behind.
       if (e.key === "Tab") {

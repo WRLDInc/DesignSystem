@@ -42,12 +42,12 @@ Once pushed:
 
 ## Deploying the styleguide
 
-The `styleguide/index.html` is static — any of these work cleanly:
+The menu, search and footer are shared with the rest of wrld.design and go in at build time, so deploy the built site and not the `styleguide/` folder. `npm run build` writes it to `dist/`, with the styleguide at `/styleguide/`. Its links start at `/`, so it needs the root of a host, not a folder under one. It is static, so any of these work:
 
-- **Quick (private):** serve over your VPC — `python3 -m http.server 4747 --directory styleguide` on a dev host and bind behind Tailscale / VPC-only.
-- **GitHub Pages (public):** Settings → Pages → deploy from `/styleguide`.
-- **Cloudflare Pages / Netlify:** connect the repo, output dir `styleguide`.
-- **wrld.host/brand (canonical):** drop the repo into your cPanel document root for that subpath.
+- **Quick (private):** serve over your VPC — `npm run styleguide` (it builds, then serves `dist/` on port 4747) on a dev host and bind behind Tailscale / VPC-only.
+- **GitHub Pages (public):** Settings → Pages → GitHub Actions, building with `npm run build` and uploading `dist`.
+- **Cloudflare Pages / Netlify:** connect the repo, build command `npm run build`, output dir `dist`.
+- **wrld.host/brand (canonical):** copy the contents of `dist/` into the cPanel document root.
 
 Recommendation: **dev-host behind VPC first**, promote to a public `wrld.host/brand` URL once content is reviewed and you're ready for partners to see it.
 

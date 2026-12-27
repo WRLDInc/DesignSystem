@@ -1150,7 +1150,8 @@
       closeBtn.addEventListener('click', closeUseModal);
       overlay.addEventListener('click', function (e) { if (e.target === overlay) closeUseModal(); });
       document.addEventListener('keydown', function (e) {
-        if (overlay.hidden) return;
+        // Search opens over this dialog, and then the keys are its own.
+        if (overlay.hidden || document.querySelector('dialog[open]')) return;
         if (e.key === 'Escape') { closeUseModal(); return; }
         // Trap Tab inside the dialog — otherwise it leaks focus onto the
         // (visually obscured but still interactive) page behind the overlay.

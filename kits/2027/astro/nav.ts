@@ -12,7 +12,9 @@ export const menuFor = (items: NavItem[], path = ''): NavItem | undefined => {
 	let found: NavItem | undefined, best = 1;
 	for (const item of items) for (const href of 'links' in item ? [item.card.href, ...item.links.map((l) => l.href)] : [item.href]) {
 		const at = href.startsWith('/') ? href.replace(/[?#].*/, '') : '';
-		if (at.length > best && path.startsWith(at)) [found, best] = [item, at.length];
+		// Whole path segments only: /system is not on the way to /systems/.
+		const under = path === at || path.startsWith(at.endsWith('/') ? at : `${at}/`);
+		if (at.length > best && under) [found, best] = [item, at.length];
 	}
 	return found;
 };

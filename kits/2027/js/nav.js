@@ -82,9 +82,13 @@
     const { overflowX, overflowY } = getComputedStyle(root);
     return overflowX === 'visible' && overflowY === 'visible' ? document.body : root;
   };
+  // How far down the window the bar sits, as it does while a notice above it is in view. The phone menu is that much shorter.
+  const drop = () => nav.style.setProperty('--drop', Math.max(0, nav.getBoundingClientRect().top) + 'px');
+  addEventListener('resize', () => { if (!drawer.hidden) drop(); });
   const setDrawer = (on) => {
     if (on === !drawer.hidden) return;
     if (on) {
+      drop();
       covered = [];
       for (let el = nav; el !== document.body; el = el.parentElement) covered.push(...[...el.parentElement.children].filter((s) => s !== el && !s.inert));
       frozen = holder(); overflow = frozen.style.overflow;
