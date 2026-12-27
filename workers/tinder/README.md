@@ -65,7 +65,7 @@ Run these from the repo root, signed in to the WRLD Inc. Cloudflare account (`np
 ## Endpoints
 
 All under `/tinder/api`. Responses are JSON and never cached. Reads are public. Writes need the passcode in the
-`x-tinder-passcode` header.
+`x-tinder-passcode` header. JSON request bodies are limited to 256 KiB (UTF-8 bytes).
 
 | Method and path | Passcode | What it returns or does |
 | --- | --- | --- |

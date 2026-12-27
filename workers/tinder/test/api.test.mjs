@@ -174,6 +174,60 @@ test('bad votes are rejected with a clear status', async () => {
   assert.equal((await call('GET', '/nope')).status, 404);
 });
 
+test('JSON body limit counts streamed bytes and stops oversized imports', async () => {
+  const max = 256 * 1024;
+  const encoder = new TextEncoder();
+  const request = (body, headers = {}) => worker.fetch(
+    new Request('https://wrld.design/tinder/api/cards', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-tinder-passcode': PASS, ...headers },
+      body,
+      duplex: 'half',
+    }),
+    env
+  );
+  const data = '{"cards":[{}]}';
+  const atLimit = data + ' '.repeat(max - data.length);
+  assert.equal((await request(atLimit)).status, 200, 'a body at the byte limit is accepted');
+  assert.equal((await request(atLimit + ' ')).status, 413, 'one byte above the limit is rejected');
+
+  const unicode = JSON.stringify({ cards: [{}], padding: '李'.repeat(90000) });
+  assert.ok(unicode.length < max && encoder.encode(unicode).length > max);
+  assert.equal((await request(unicode)).status, 413, 'UTF-8 bytes, not UTF-16 units, determine the limit');
+  assert.equal((await request('{}', { 'content-length': String(max + 1) })).status, 413);
+
+  let cancelled = false;
+  let chunks = 0;
+  const oversized = new ReadableStream({
+    pull(controller) {
+      chunks++;
+      controller.enqueue(new Uint8Array(chunks <= 2 ? max / 2 : 1));
+    },
+    cancel() { cancelled = true; },
+  }, { highWaterMark: 0 });
+  const response = await read(await request(oversized, { 'content-length': '1' }));
+  assert.equal(response.status, 413);
+  assert.equal(response.data.error, 'too_large');
+  assert.equal(chunks, 3, 'the reader stops immediately after crossing the limit');
+  assert.equal(cancelled, true);
+
+  const card = { name: '你好', url: 'https://example.com/split', preview: 'https://example.com/split.png', category: 'hero' };
+  const encoded = encoder.encode(JSON.stringify({ cards: [card] }));
+  const split = encoded.indexOf(encoder.encode('你')[0]) + 1;
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(encoded.slice(0, split));
+      controller.enqueue(encoded.slice(split));
+      controller.close();
+    },
+  });
+  assert.equal((await request(stream)).status, 200);
+  assert.equal((await env.DB.prepare('SELECT name FROM cards WHERE url = ?1').bind(card.url).first()).name, card.name);
+  await env.DB.prepare('DELETE FROM cards WHERE url = ?1').bind(card.url).run();
+  assert.equal((await request('')).status, 400, 'empty JSON still fails validation');
+  assert.equal((await request('[]')).status, 400, 'JSON arrays are still rejected');
+});
+
 test('the taste summary adds votes up by category, tag and reason', async () => {
   const deck = await read(await call('GET', '/deck?voter=tester&category=shader&limit=60'));
   const cards = deck.data.cards;

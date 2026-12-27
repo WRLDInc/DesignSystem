@@ -108,8 +108,24 @@ async function readBody(request) {
   if (!type.toLowerCase().startsWith('application/json')) return { error: fail(415, 'json_only') };
   // Refuse on the declared size first, so an oversized body is never read.
   if (Number(request.headers.get('content-length') || 0) > MAX_BODY) return { error: fail(413, 'too_large') };
-  const text = await request.text();
-  if (text.length > MAX_BODY) return { error: fail(413, 'too_large') };
+  const reader = request.body?.getReader();
+  const decoder = new TextDecoder();
+  const parts = [];
+  let bytes = 0;
+  if (reader) {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > MAX_BODY) {
+        reader.cancel().catch(() => {});
+        return { error: fail(413, 'too_large') };
+      }
+      parts.push(decoder.decode(value, { stream: true }));
+    }
+  }
+  parts.push(decoder.decode());
+  const text = parts.join('');
   try {
     const body = JSON.parse(text);
     if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: fail(400, 'bad_json') };
