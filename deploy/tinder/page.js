@@ -184,7 +184,7 @@
   // More cards to fetch? Voting: the store still holds unjudged ones. Looking only: the shuffle has pages left.
   function more() { return locked ? state.lookMore : state.remaining > state.queue.length; }
 
-  function refill() {
+  function refill(retried) {
     if (state.loading) return;
     state.loading = true;
     var gen = state.gen, look = locked;
@@ -223,6 +223,10 @@
       if (gen !== state.gen) { refill(); return; }
       // Looking only, a page can hold nothing new (cards already passed). The offset has moved on, so ask again.
       if (look && locked && !state.queue.length && state.lookMore && !state.down) { refill(); return; }
+      if (!look && !state.queue.length && state.remaining > 0 && !state.down) {
+        if (!retried) { refill(true); return; }
+        state.down = true;
+      }
       render();
     });
   }
@@ -394,8 +398,6 @@
     clearReasons();
     say((vote === 'yes' ? 'Yes: ' : 'No: ') + card.name);
 
-    leave(fromNode || $('.card.is-top', deckEl), vote === 'yes' ? 1 : -1);
-
     var token = {};
     state.latest[card.id] = token;
     var voter = state.voter;
@@ -409,10 +411,12 @@
       state.history = state.history.filter(function (h) { return h.card.id !== card.id; });
       state.queue.unshift(card);
       state.remaining += 1;
+      clearReasons();
       render();
       if (err.status === 401) { state.pass = ''; store.del(KEY_PASS); showUnlock('The passcode has changed. Enter the new one to keep going.'); resetDeck(); }
       else setStatus(err.status === 429 ? 'Slow down a little: that answer was not saved.' : 'That answer was not saved. It is back on top of the deck.');
     });
+    leave(fromNode || $('.card.is-top', deckEl), vote === 'yes' ? 1 : -1);
   }
 
   function undo() {

@@ -426,7 +426,7 @@ test('deck tracking accepts IDs that are object prototype names', async () => {
   const cards = ids.map((id) => ({ id, url: 'https://example.com/' + id }));
   const state = { gen: 0, queue: [], seen: Object.create(null), latest: Object.create(null), reasonList: ['layout'], ready: true };
   const context = runInNewContext([
-    extract('  function refill()', "  $('[data-category]').addEventListener"),
+    extract('  function refill(', "  $('[data-category]').addEventListener"),
     extract('  var chains = Object.create(null);', '  // Send the top card'),
     '({ refill, resetDeck, write })',
   ].join('\n'), {
@@ -521,4 +521,86 @@ test('a second pointer cannot take over an active swipe', () => {
   handlers.pointermove(event(1, 60, 'pointermove'));
   handlers.pointerup(event(1, 60, 'pointerup'));
   assert.deepEqual(votes, ['yes', 'yes'], 'a press released outside before dragging must not block the next swipe');
+});
+
+test('a drained voting refill retries after pending writes and stops if no progress is possible', async () => {
+  const page = readFileSync(join(HERE, '../../deploy/tinder/page.js'), 'utf8');
+  const start = page.indexOf('  function refill(');
+  const end = page.indexOf('  function resetDeck()', start);
+  assert.ok(start >= 0 && end > start);
+  const state = {
+    gen: 0, queue: [], seen: Object.create(null), reasonList: ['layout'], ready: true,
+    category: '', voter: 'ridge', remaining: 0,
+  };
+  const old = { id: 'old', url: 'https://example.com/old' };
+  const next = { id: 'next', url: 'https://example.com/next' };
+  let resolveFirst;
+  const first = new Promise((resolve) => { resolveFirst = resolve; });
+  let releaseWrite;
+  const pendingWrite = new Promise((resolve) => { releaseWrite = resolve; });
+  let calls = 0;
+  const context = runInNewContext(page.slice(start, end) + '\n({ refill })', {
+    state, locked: false, encodeURIComponent,
+    waitForWrites: () => calls ? pendingWrite : Promise.resolve(),
+    api: () => ++calls === 1 ? first : Promise.resolve({ cards: [next], remaining: 1, total: 2 }),
+    httpsOnly: (url) => url, setStatus() {}, render() {},
+  });
+  context.refill();
+  await new Promise(setImmediate);
+  state.seen.old = true;
+  resolveFirst({ cards: [old], remaining: 2, total: 2 });
+  await new Promise(setImmediate);
+  assert.equal(calls, 1, 'retry waits for writes made after the first request began');
+  releaseWrite();
+  await new Promise(setImmediate);
+  assert.equal(calls, 2);
+  assert.deepEqual(Array.from(state.queue, (card) => card.id), ['next']);
+
+  state.queue = [];
+  state.seen.next = true;
+  calls = 0;
+  const stuck = runInNewContext(page.slice(start, end) + '\n({ refill })', {
+    state, locked: false, encodeURIComponent, waitForWrites: () => Promise.resolve(),
+    api: () => { calls++; return Promise.resolve({ cards: [next], remaining: 1, total: 2 }); },
+    httpsOnly: (url) => url, setStatus() {}, render() {},
+  });
+  stuck.refill();
+  await new Promise(setImmediate);
+  assert.equal(calls, 2, 'a stale response cannot cause an infinite retry loop');
+  assert.equal(state.down, true);
+});
+
+test('failed vote recovery clears reasons selected for the next design', async () => {
+  const page = readFileSync(join(HERE, '../../deploy/tinder/page.js'), 'utf8');
+  const start = page.indexOf('  function decide(vote, fromNode)');
+  const end = page.indexOf('  function undo()', start);
+  assert.ok(start >= 0 && end > start);
+  const a = { id: 'a', name: 'A' };
+  const b = { id: 'b', name: 'B' };
+  const state = {
+    queue: [a, b], reasons: { color: true }, seen: Object.create(null),
+    latest: Object.create(null), history: [], remaining: 2, voter: 'ridge',
+  };
+  let rejectVote;
+  const failed = new Promise((resolve, reject) => { rejectVote = reject; });
+  const sent = [];
+  const order = [];
+  const context = runInNewContext(page.slice(start, end) + '\n({ decide })', {
+    state, locked: false, deckEl: {}, $: () => null,
+    mayAnswer: () => true, clearReasons: () => { state.reasons = {}; },
+    say() {}, leave() { order.push('leave'); }, render() {}, setStatus() {},
+    write: (id, send) => { order.push('write'); return send(); },
+    api: (path, options) => { sent.push(options.body); return sent.length === 1 ? failed : Promise.resolve(); },
+  });
+  context.decide('yes');
+  assert.deepEqual(order, ['write', 'leave'], 'synchronous refills see the pending write');
+  state.reasons.motion = true;
+  rejectVote(new Error('offline'));
+  await new Promise(setImmediate);
+  assert.equal(state.queue[0].id, 'a');
+  assert.deepEqual(Object.keys(state.reasons), []);
+  context.decide('no');
+  assert.equal(sent[1].card_id, 'a');
+  assert.deepEqual(Array.from(sent[1].reasons), []);
+  assert.deepEqual(Array.from(sent[0].reasons), ['color']);
 });
