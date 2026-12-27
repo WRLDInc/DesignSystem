@@ -400,11 +400,14 @@
     }).then(null, function (err) {
       // Undone or answered again since: that later step owns the card now.
       if (token.gone) return;
+      // Whatever the reason, the person is told that this answer was not saved. The notice stays until their next answer.
+      var unsaved = function (text) { state.notice = true; setStatus(text); };
+      var lapsed = err.status === 401;
       // The deck has changed since (another category, or signed out), so the card does not go back on top of it.
-      // The person still has to know that nothing was saved: the card will come round again.
+      // It will come round again, because the store never got the answer.
       if (gen !== state.gen) {
-        if (err.status === 401) { if (!locked) signedOut(); }
-        else { state.notice = true; setStatus('Your answer on "' + card.name + '" was not saved. It will come up again.'); }
+        unsaved('Your answer on "' + card.name + '" was not saved. It will come up again' + (lapsed ? ' once you sign in.' : '.'));
+        if (lapsed && !locked) signedOut();
         return;
       }
       // Put the card back: an answer that was not saved has not been given.
@@ -414,8 +417,8 @@
       state.remaining += 1;
       clearReasons();
       render();
-      if (err.status === 401) signedOut();
-      else { state.notice = true; setStatus(err.status === 429 ? 'Slow down a little: that answer was not saved.' : 'That answer was not saved. It is back on top of the deck.'); }
+      if (lapsed) { unsaved('Your answer on "' + card.name + '" was not saved. It will come up again once you sign in.'); signedOut(); }
+      else unsaved(err.status === 429 ? 'Slow down a little: that answer was not saved.' : 'That answer was not saved. It is back on top of the deck.');
     });
     leave(fromNode || $('.card.is-top', deckEl), vote === 'yes' ? 1 : -1);
   }
@@ -436,8 +439,12 @@
     write(last.card.id, function () {
       return api('/my/votes', { method: 'DELETE', body: { card_id: last.card.id } });
     }).catch(function (err) {
-      if (err && err.status === 401) { if (!locked) signedOut(); return; }
       state.notice = true;
+      if (err && err.status === 401) {
+        setStatus('Your sign-in ended before that undo was saved, so the earlier answer on "' + last.card.name + '" still stands.');
+        if (!locked) signedOut();
+        return;
+      }
       setStatus('The earlier answer could not be removed. Answer this card again to replace it.');
     });
   }

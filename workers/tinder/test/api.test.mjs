@@ -476,39 +476,84 @@ test('showing the sign-in card returns to the Swipe view and forgets who was sig
   assert.equal(context.locked, true);
 });
 
-test('an answer refused for a lapsed sign-in puts the page back to looking only', async () => {
+test('an answer refused for a lapsed sign-in is reported, and the page goes back to looking only', async () => {
   const page = readFileSync(join(HERE, '../../deploy/tinder/page.js'), 'utf8');
   const cut = (from, to) => { const a = page.indexOf(from); const b = page.indexOf(to, a); assert.ok(a >= 0 && b > a, from); return page.slice(a, b); };
   const a = { id: 'a', name: 'A', url: 'https://example.com/a' };
-  const state = { gen: 0, queue: [a], reasons: {}, seen: Object.create(null), latest: Object.create(null), history: [], remaining: 1, category: '', reasonList: ['layout'], ready: true };
+  const b = { id: 'b', name: 'B', url: 'https://example.com/b' };
+  const c = { id: 'c', name: 'C', url: 'https://example.com/c' };
+  const state = { gen: 0, queue: [a, b, c], reasons: {}, seen: Object.create(null), latest: Object.create(null), history: [], remaining: 3, category: '', reasonList: ['layout'], ready: true };
   const lapsed = Object.assign(new Error('sign in'), { status: 401 });
   const calls = [];
+  const status = [];
+  const pending = [];
   let signedOutCalls = 0;
+  const sandbox = {
+    state, locked: false, deckEl: {}, $: () => null, encodeURIComponent,
+    mayAnswer: () => true, clearReasons() {}, say() {}, leave() {}, render() {}, httpsOnly: (url) => url,
+    setStatus: (text) => status.push(text),
+    waitForWrites: () => Promise.resolve(), write: (id, send) => send(),
+    // What signedOut() does to the deck: looking only, and a new deck.
+    signedOut: () => { signedOutCalls += 1; sandbox.locked = true; state.gen += 1; state.queue = []; },
+    api: (path, options) => {
+      calls.push([options?.method || 'GET', path, options?.body]);
+      return new Promise((resolve, reject) => pending.push(reject));
+    },
+  };
   const context = runInNewContext([
     cut('  function refill(', '  function resetDeck()'),
     cut('  function decide(vote, fromNode)', '  function undo()'),
-    '({ refill, decide })',
-  ].join('\n'), {
-    state, locked: false, deckEl: {}, $: () => null, encodeURIComponent,
-    mayAnswer: () => true, clearReasons() {}, say() {}, leave() {}, render() {}, httpsOnly: (url) => url, setStatus() {},
-    waitForWrites: () => Promise.resolve(), write: (id, send) => send(),
-    signedOut: () => { signedOutCalls += 1; },
-    api: (path, options) => { calls.push([options?.method || 'GET', path, options?.body]); return Promise.reject(lapsed); },
-  });
+    cut('  function undo()', "  $('[data-look-next]').addEventListener"),
+    '({ refill, decide, undo })',
+  ].join('\n'), sandbox);
+
+  // Three answers are on their way when the sign-in lapses.
   context.decide('yes');
-  await new Promise(setImmediate);
+  context.decide('no');
+  context.decide('yes');
   // Through JSON: the body was built inside the page's own context.
   assert.deepEqual(JSON.parse(JSON.stringify(calls[0])), ['POST', '/my/votes', { card_id: 'a', vote: 'yes', reasons: [] }], 'the answer names no voter: the store takes that from the sign-in');
-  assert.equal(signedOutCalls, 1);
-  assert.deepEqual(Array.from(state.queue, (card) => card.id), ['a'], 'the unanswered card is kept');
 
-  // The same when the deck itself is refused.
+  // The first refusal: same deck. The person is told, then signed out.
+  pending[0](lapsed);
+  await new Promise(setImmediate);
+  assert.match(status.at(-1), /Your answer on "A" was not saved\. It will come up again once you sign in\./);
+  assert.equal(signedOutCalls, 1);
+  assert.equal(state.notice, true);
+
+  // The second arrives after that reset, already signed out: it is still reported, and nobody is signed out twice.
+  pending[1](lapsed);
+  await new Promise(setImmediate);
+  assert.match(status.at(-1), /Your answer on "B" was not saved\. It will come up again once you sign in\./);
+  assert.equal(signedOutCalls, 1);
+
+  // A refusal after a reset while still signed in (a category change, then the session ends): told, then signed out.
+  sandbox.locked = false;
+  pending[2](lapsed);
+  await new Promise(setImmediate);
+  assert.match(status.at(-1), /Your answer on "C" was not saved/);
+  assert.equal(signedOutCalls, 2);
+
+  // An undo refused the same way says the earlier answer still stands.
+  sandbox.locked = false;
+  state.history = [{ card: a, vote: 'yes' }];
+  context.undo();
+  pending[3](lapsed);
+  await new Promise(setImmediate);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[3])), ['DELETE', '/my/votes', { card_id: 'a' }]);
+  assert.match(status.at(-1), /the earlier answer on "A" still stands/);
+  assert.equal(signedOutCalls, 3);
+
+  // The same when the deck itself is refused: looking only, and not "the deck is not available".
+  sandbox.locked = false;
   context.refill();
   await new Promise(setImmediate);
+  pending[4](lapsed);
   await new Promise(setImmediate);
-  assert.match(calls.at(-1)[1], /^\/my\/deck\?/);
-  assert.equal(signedOutCalls, 2);
-  assert.notEqual(state.down, true, 'a lapsed sign-in is not "the deck is not available"');
+  await new Promise(setImmediate);
+  assert.match(calls[4][1], /^\/my\/deck\?/);
+  assert.equal(signedOutCalls, 4);
+  assert.notEqual(state.down, true);
 });
 
 test('deck tracking accepts IDs that are object prototype names', async () => {
