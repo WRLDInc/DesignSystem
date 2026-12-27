@@ -48,8 +48,6 @@
   init();
 
   async function init() {
-    initTheme();
-    initHeaderOffset();
     initModal();
     const sectionsEl = document.getElementById("sections");
     sectionsEl.innerHTML = '<p class="ds-status">Loading the system…</p>';
@@ -70,48 +68,6 @@
     initSearch();
   }
 
-  // -------------------------------------------------------- header offset
-  // The sticky header wraps onto extra rows at narrow widths, so anchor
-  // scroll-margins and the side nav's sticky top can't be a fixed number.
-  // Publish its live height as --header-h; app.css does the arithmetic.
-  function initHeaderOffset() {
-    const header = document.querySelector("header.top");
-    if (!header) return;
-    const root = document.documentElement;
-    const publish = () => root.style.setProperty("--header-h", `${Math.ceil(header.getBoundingClientRect().height)}px`);
-    publish();
-    if ("ResizeObserver" in window) {
-      new ResizeObserver(publish).observe(header);
-    } else {
-      window.addEventListener("resize", publish);
-    }
-    // Fonts swapping in can change the header's height after first paint.
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(publish);
-  }
-
-  // ---------------------------------------------------------------- theme
-  // Cycles auto → light → dark. 'auto' defers to prefers-color-scheme, which
-  // tokens.css already handles via :root[data-theme="auto"].
-  function initTheme() {
-    const root = document.documentElement;
-    const btn = document.getElementById("theme-toggle");
-    const ORDER = ["auto", "light", "dark"];
-    const stored = safeGet("wrld-theme");
-    apply(ORDER.includes(stored) ? stored : "auto");
-    btn.addEventListener("click", () => {
-      const current = root.getAttribute("data-theme") || "auto";
-      const next = ORDER[(ORDER.indexOf(current) + 1) % ORDER.length];
-      apply(next);
-      safeSet("wrld-theme", next);
-    });
-    function apply(theme) {
-      root.setAttribute("data-theme", theme);
-      document.getElementById("theme-toggle-label").textContent = theme[0].toUpperCase() + theme.slice(1);
-      btn.setAttribute("aria-label", "Colour theme: " + theme + ". Activate to change.");
-    }
-  }
-  function safeGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
-  function safeSet(key, val) { try { localStorage.setItem(key, val); } catch {} }
 
   // ------------------------------------------------------------- render
   function render(manifest) {
@@ -429,7 +385,8 @@
     backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
 
     document.addEventListener("keydown", (e) => {
-      if (backdrop.hidden) return;
+      // Search opens over this dialog, and then the keys are its own.
+      if (backdrop.hidden || document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") { closeModal(); return; }
       // Trap Tab inside the dialog — otherwise it leaks onto the page behind.
       if (e.key === "Tab") {

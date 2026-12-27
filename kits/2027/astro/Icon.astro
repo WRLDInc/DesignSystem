@@ -1,11 +1,12 @@
 ---
 // Lucide icons (ISC), 1.5px stroke, drawn in currentColor. The shapes are in ../icons.json.
+// An icon a page repeats can be drawn once with an `id` and shown again with `copy` and the same id, which keeps the page light.
 import icons from '../icons.json';
 
-interface Props { name: string; size?: number }
-const { name, size = 24 } = Astro.props;
+interface Props { name: string; size?: number; id?: string; copy?: boolean }
+const { name, size = 24, id, copy } = Astro.props;
 const shapes = (icons as Record<string, string>)[name];
 if (!shapes) throw new Error(`No icon called "${name}" in the 2027 kit`);
 ---
 
-<svg class="ico" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" set:html={shapes} />
+<svg class="ico" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" set:html={copy ? `<use href="#${id}"/>` : id ? `<g id="${id}">${shapes}</g>` : shapes} />

@@ -2,18 +2,27 @@
 // The notched menu. It follows "Navbar Section 2" by solaceui (https://21st.dev/@solaceui/components/navbar-section-2), rebuilt without a framework.
 // js/nav.js runs it. `data.search` adds a search button: the site's own search dialog opens on [data-ai-open], and without scripts it is a plain link.
 // `store` is the localStorage key the site keeps its light or dark choice under.
+// `path` is the page's own path: its link, and the menu it belongs to, are marked as current.
+// `place`: 'over' lies on a hero and draws its bar once the page moves under it, 'stick' takes its own row and stays in view, 'flow' takes its own row and scrolls away.
 import Icon from './Icon.astro';
 import Lockup from './Lockup.astro';
-import type { NavData } from './nav';
+import { menuFor, type NavData, type NavItem, type NavLink } from './nav';
 
-interface Props { data: NavData; store?: string }
-const { data, store } = Astro.props;
+interface Props { data: NavData; store?: string; path?: string; place?: 'over' | 'stick' | 'flow' }
+const { data, store, path, place = 'over' } = Astro.props;
 const bars: Record<'chat' | 'rack', number[][]> = { chat: [[88, 56], [92, 74, 40]], rack: [[64], [82], [48], [71]] };
 const menus = data.items.flatMap((i) => ('links' in i ? [i] : []));
+const lit = menuFor(data.items, path);
+const at = (href: string) => (href === path ? 'page' : undefined);
+const inside = (i: NavItem) => (i === lit ? 'true' : undefined);
+// Each icon is drawn once, at its first link in the panels. The phone menu repeats those links and shows the same drawing.
+const first = new Map(menus.flatMap((m) => m.links).reverse().map((l) => [l.icon, l]));
+const icon = (l: NavLink, repeat = false) => ({ name: l.icon, id: `nav-i-${l.icon}`, copy: repeat || first.get(l.icon) !== l, size: 20 });
+const link = (l: NavLink) => ({ ...l.attrs, class: 'nl', href: l.href, 'aria-current': l.acts ? undefined : at(l.href) } as const);
 ---
 
 <a class="skip" href="#main">Skip to content</a>
-<header class="nav notch" data-nav>
+<header class={place === 'over' ? 'nav notch' : `nav notch ${place}`} data-nav>
 	<div class="nav-bar">
 		<a class="brand" href={data.home.href} aria-label={`WRLD ${data.sub} home`}><Lockup sub={data.sub} /></a>
 		<div class="tab">
@@ -22,8 +31,8 @@ const menus = data.items.flatMap((i) => ('links' in i ? [i] : []));
 					{data.items.map((i) => (
 						<li>
 							{'links' in i
-								? <button type="button" class="ntop" aria-expanded="false" aria-controls={`p-${i.id}`}>{i.label}<Icon name="chevron-down" size={14} /></button>
-								: <a class="ntop" href={i.href}>{i.label}</a>}
+								? <button type="button" class="ntop" aria-current={inside(i)} aria-expanded="false" aria-controls={`p-${i.id}`}>{i.label}<Icon name="chevron-down" size={14} /></button>
+								: <a class="ntop" aria-current={at(i.href) ?? inside(i)} href={i.href}>{i.label}</a>}
 						</li>
 					))}
 				</ul>
@@ -32,7 +41,7 @@ const menus = data.items.flatMap((i) => ('links' in i ? [i] : []));
 				{menus.map(({ id, card, links }) => (
 					<div class="panel" id={`p-${id}`} hidden>
 						<div class="tab-in">
-							<a class="tab-card" href={card.href}>
+							<a class="tab-card" href={card.href} aria-current={at(card.href)}>
 								<span class="tab-pic">
 									{card.art === 'mark' && <span class="mark huge" aria-hidden="true"></span>}
 									{card.art === 'chat' && <span class="vig chat">{bars.chat.map((row) => <span>{row.map((w) => <i style={`width:${w}%`}></i>)}</span>)}</span>}
@@ -43,7 +52,7 @@ const menus = data.items.flatMap((i) => ('links' in i ? [i] : []));
 								<b>{card.title}</b><em>{card.cta}</em>
 							</a>
 							<div class="tab-links">
-								{links.map((l) => <a class="nl" href={l.href}><span class="nl-i"><Icon name={l.icon} size={20} /></span><span><b>{l.label}</b><small>{l.text}</small></span></a>)}
+								{links.map((l) => <a {...link(l)}><span class="nl-i"><Icon {...icon(l)} /></span><span><b>{l.label}</b><small>{l.text}</small></span></a>)}
 							</div>
 						</div>
 					</div>
@@ -58,14 +67,14 @@ const menus = data.items.flatMap((i) => ('links' in i ? [i] : []));
 			<button type="button" class="burger" aria-expanded="false" aria-controls="drawer" aria-label="Menu"><Icon name="menu" size={22} /></button>
 		</div>
 	</div>
-	<div class="drawer" id="drawer">
+	<nav class="drawer" id="drawer" aria-label="Main">
 		{data.items.map((i) => ('links' in i
-			? <details><summary>{i.label}<Icon name="chevron-down" size={18} /></summary>{i.links.map((l) => <a class="nl" href={l.href}><span class="nl-i"><Icon name={l.icon} size={20} /></span><span><b>{l.label}</b><small>{l.text}</small></span></a>)}<a class="tlink dcta" href={i.card.href}>{i.card.cta}</a></details>
-			: <a class="dtop" href={i.href}>{i.label}</a>
+			? <details><summary aria-current={inside(i)}>{i.label}<Icon name="chevron-down" size={18} /></summary>{i.links.map((l) => <a {...link(l)}><span class="nl-i"><Icon {...icon(l, true)} /></span><b>{l.label}</b></a>)}<a class="tlink dcta" href={i.card.href} aria-current={at(i.card.href)}>{i.card.cta}</a></details>
+			: <a class="dtop" href={i.href} aria-current={at(i.href)}>{i.label}</a>
 		))}
 		<div class="drawer-end">
 			{data.signin && <a class="btn ghost" href={data.signin.href}>{data.signin.label}</a>}
 			<a class="btn" href={data.cta.href}>{data.cta.label}</a>
 		</div>
-	</div>
+	</nav>
 </header>

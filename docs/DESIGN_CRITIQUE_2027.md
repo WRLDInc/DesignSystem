@@ -4,7 +4,8 @@ December 25, 2026. Four pages reviewed together at final polish: [wrld.tech/2027
 [wrld.one/2027](https://wrld.one/2027), [wrld.design/2027](https://wrld.design/2027/) and
 [wrld.ai/2027](https://wrld.ai/2027/). Each was read in light and dark, at 320, 390, 768, 1024, 1440 and 1920 px, with
 scripts off, and with reduced motion on. Contrast and structure were checked with axe-core, speed with Lighthouse on
-its mobile profile.
+its mobile profile. Three of the four have since become their site's homepage, so `/2027` redirects there on wrld.tech,
+WRLD.one and wrld.design.
 
 🔴 stops someone or breaks a rule of the system. 🟡 slows someone down or weakens the page. 🟢 is worth tidying.
 
@@ -89,10 +90,9 @@ axe-core reports no failures on the four pages themselves. The chat widget's own
    than the hero does, and hold the score at 85.
 3. **Choose one scroll cue and one light hero for wrld.tech.** Done: the falling chevron and the printed dots. The other
    two cues, their script and the review panel are gone.
-4. **Finish each page before it replaces a homepage.** Done: search on wrld.tech, and the live demos on WRLD.AI. The
-   search dialog is on wrld.design too, but it answers "could not complete your search" there, as it does on the current
-   homepage, until `wrld.design` is on the search service's list of allowed sites (`docs/AI_SEARCH_AGENTS.md`, 3.3).
-   Still to do on all four, on the day: lift `noindex` and add the page to the sitemap.
+4. **Finish each page before it replaces a homepage.** Done: search on wrld.tech, and the live demos on WRLD.AI. Search
+   answers on wrld.design too, since the site was added to the search service's list of allowed sites on December 26,
+   2026 (`docs/AI_SEARCH_AGENTS.md`, 3.3). On the day a page is promoted, lift its `noindex` and add it to the sitemap.
 
 ---
 

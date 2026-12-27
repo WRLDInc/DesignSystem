@@ -13,11 +13,26 @@ All notable changes to the WRLD Design System are documented here. This project 
   accessibility notes are in `docs/KIT_2027.md`; the review that shaped it is in `docs/DESIGN_CRITIQUE_2027.md`. No
   token, logo or brand file changed.
 
+- **One menu and one footer on every page.** `/system/` and `/styleguide/` now carry the same menu, footer and search as the
+  wrld.design homepage. The links live in `partials/`, and `scripts/build_site.mjs` puts them on each page and marks the
+  current one. The preview filter on `/system/` moved to the top of its side list and stays in view on phones; the
+  styleguide's section links are a row under the menu. The light or dark choice carries across all three pages. In the
+  kit, `chrome.css` holds the menu and footer alone for a site's inner pages, and the Astro menu takes `path`, `place`
+  and per-link `attrs` and `acts` (`docs/KIT_2027.md`, "On every page of a site"). The phone menu is a navigation landmark,
+  holds the page still on any site, and reuses the icons the panels draw. Keyboard focus is visible on its Menu
+  button and on the buttons inside it.
+
+- **One footer for every WRLD site.** `kits/2027/footer.mjs` holds the four lists all sites show, the profile buttons and the
+  markup. The Astro `Foot` prints it, and `scripts/build_site.mjs` prints it here with what `partials/footer.mjs` adds. Each
+  site brings its line, contact details, a row of its own pages and its legal line. `js/foot.js` writes the live state beside
+  "System status". `Foot` takes `site`, `sub`, `line` and `here` instead of `data` (`docs/KIT_2027.md`, "One footer for
+  every site").
+
 - **A new wrld.design homepage.** Built from the 2027 kit, it replaces the previous page after a review at `/2027`,
   which now redirects to `/`. The page is `deploy/index.html` with its own files in `deploy/home/`. It adds a canonical
   link, structured data and a share image, and keeps the preview card list, the company links and the WRLD.AI search
-  dialog, opened from the menu or with ⌘K. The site now serves `fonts/woff2/` and `kits/2027/`. Search returns results
-  only once `wrld.design` is an allowed site on the search service (`docs/AI_SEARCH_AGENTS.md`, 3.3).
+  dialog, opened from the menu or with ⌘K. The site now serves `fonts/woff2/` and `kits/2027/`. Search works
+  since `wrld.design` became an allowed site on the search service (`docs/AI_SEARCH_AGENTS.md`, 3.3).
 
 - **Deployment requirements and baseline log.** `docs/DEPLOYMENT_REQUIREMENTS.md` sets what every public WRLD site
   ships with. R1 is the HubSpot embed code (portal `4824142`), verbatim, once in the shared layout, with rules for

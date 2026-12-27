@@ -13,14 +13,18 @@ accessibility notes, is in [`docs/KIT_2027.md`](../../docs/KIT_2027.md).
 | --- | --- |
 | `kit.css` | Everything the marketing pages use. Generated, do not edit by hand. |
 | `atlas.css` | The directory page: a pinned earth beside a searchable list. Use it instead of `kit.css`, not with it. Generated. |
+| `chrome.css` | The menu and footer alone, for a site's other pages. Leave it off a page that loads `kit.css` or `atlas.css`; both already include it. Generated. |
 | `js/` | One small file per behavior. Load `motion.js` first, the rest in any order, all with `defer`. |
+| `footer.mjs` | The footer every WRLD site shares: its lists of links and its markup. Change a shared link here. |
+| `logos/` | The profile and device marks the footer shows. |
 | `icons.json` | The Lucide outlines the kit uses, 24 px grid, 1.5 px stroke. |
 | `astro/` | Menu, footer, lockup and icon as Astro components, for the sites built on Astro. |
 
 | Script | Turns on |
 | --- | --- |
 | `motion.js` | Any `[data-motion-toggle]` button. Every other script asks it before moving. |
-| `nav.js` | The menu panels, the phone drawer and the `[data-theme-toggle]` button. |
+| `foot.js` | In the footer: the live word beside "System status", and the bug form where the WRLD Help widget is on the page. |
+| `nav.js` | The menu panels, the phone drawer and the `.theme` button that switches light and dark. |
 | `pixel.js` | `<canvas data-pixels>`: the dot field, the printed light hero, a mark drawn in dots, the falling chevrons. |
 | `earth-data.js`, `earth.js` | `<canvas data-earth>` and the map key buttons, `[data-lit]`. |
 | `dia.js` | `[data-dia]`: phrases that take turns, each with one sweep of color. |
@@ -55,6 +59,10 @@ accessibility notes, is in [`docs/KIT_2027.md`](../../docs/KIT_2027.md).
   only falls back to a value when a page has neither. Change the token and the kit follows.
 - **Type and space follow the scale.** Text lands on the system's sizes and everything from 12 px up on the 4 px grid.
   Hero headlines are the one fluid size, 40 to 96 px.
+- **One menu per site, one footer for all of them.** Keep the menu's links in one file. The footer's lists are in
+  `footer.mjs`, so every WRLD site shows the same ones; a site adds only its own row, contact details and legal line. Inner
+  pages load `chrome.css` and place the menu with `stick`. See
+  [On every page of a site](../../docs/KIT_2027.md#on-every-page-of-a-site).
 - **Production sites keep their own copy.** Copy this folder in whole and leave it unedited, so an update is a copy
   too. wrld.tech, WRLD.one and WRLD.AI each do this under `src/kit-2027/`.
 

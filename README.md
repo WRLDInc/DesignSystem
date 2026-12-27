@@ -277,6 +277,7 @@ WRLD.Tech Design System/
 ├── kits/2027/                        ← the 2027 homepage kit: dot field, menu, logo rows, map key, falling chevron (plain CSS + JS)
 ├── wrangler.jsonc                    ← Cloudflare Worker config for wrld.design
 ├── deploy/                           ← web-root overlay: landing page, 404, _headers, robots
+├── partials/                         ← the one menu, footer and search every wrld.design page gets at build time
 ├── scripts/build_site.mjs            ← assembles the published dist/ (allowlist + link check)
 ├── scripts/build_21st_theme.mjs      ← generates registry/theme/wrld.css from tokens/tokens.css
 ├── scripts/publish_21st.mjs          ← manifest-driven publisher for the 21st.dev team library
