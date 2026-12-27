@@ -92,6 +92,7 @@ html:has(.k27.k27){scroll-behavior:auto}
 @media(max-width:640px){
 .k27.k27 .wrap,.k27.k27 .nav-bar{width:calc(100% - 40px)}
 }
+.k27.k27 :where(main,.nav,.ft) :where(:not(.round)){border-radius:4px!important}
 .k27.k27 main>section,.k27.k27 .panels{border-radius:0!important}
 .k27.k27 .btn,.k27.k27 .btn:focus-visible,.k27.k27 :focus-visible,.k27.k27 .skip{border-radius:4px!important}
 .k27.k27 canvas[data-earth]{display:block;width:100%;height:100%;touch-action:pan-y}

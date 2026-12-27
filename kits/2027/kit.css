@@ -198,6 +198,7 @@ html:has(.k27.k27){scroll-behavior:auto}
 .k27.k27 .pick button{flex:none}
 .k27.k27 .say{text-align:left;justify-self:start;min-height:7em}
 }
+.k27.k27 :where(main,.nav,.ft) :where(:not(.round)){border-radius:4px!important}
 .k27.k27 main>section,.k27.k27 .panels,.k27.k27 .cells,.k27.k27 .cells *:not(.btn){border-radius:0!important}
 .k27.k27 .btn,.k27.k27 .btn:focus-visible,.k27.k27 :focus-visible,.k27.k27 .skip{border-radius:4px!important}
 .k27.k27 .acard{padding:12px}

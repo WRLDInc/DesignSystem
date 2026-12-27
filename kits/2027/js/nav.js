@@ -16,6 +16,9 @@
     if (swap.dataset.store) try { localStorage.setItem(swap.dataset.store, t); } catch { /* private window: the choice lasts for the visit */ }
     setTheme(t);
   });
+  // The button says what a press will do, whichever way the theme was set.
+  const say = () => swap?.setAttribute('aria-label', `Switch to ${root.dataset.theme === 'dark' ? 'light' : 'dark'}`);
+  say(); addEventListener('wrld:theme', say);
 
   // Until someone picks a theme here, the page keeps following the system.
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
