@@ -19,6 +19,7 @@
   // The button says what a press will do, whichever way the theme was set.
   const say = () => swap?.setAttribute('aria-label', `Switch to ${root.dataset.theme === 'dark' ? 'light' : 'dark'}`);
   say(); addEventListener('wrld:theme', say);
+  new MutationObserver(say).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
   // Until someone picks a theme here, the page keeps following the system.
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
