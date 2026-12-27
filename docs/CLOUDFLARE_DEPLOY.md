@@ -461,6 +461,13 @@ would make the behaviour drift with the build image.
   paths, ahead of the Custom Domain Worker. It is deployed by hand with
   `npm run tinder:deploy`, not by Workers Builds. Setup is in
   [`workers/tinder/README.md`](../workers/tinder/README.md).
+- **Voting on the swipe deck is gated by Cloudflare Access, by path.** Two
+  self-hosted Access applications sit on `wrld.design/tinder/api/my` and
+  `wrld.design/tinder/api/admin`. They cover only those paths: the rest of
+  wrld.design, including the swipe page and its public reads, has no Access
+  in front of it. Who may vote is changed in the applications' policies, not
+  in this repo. Do not widen either application's path to `wrld.design` or
+  `wrld.design/tinder`: that would put a sign-in in front of the public site.
 - **A failed route is not a failed upload.** Wrangler uploads the script
   *before* attaching triggers. If the domain binding fails, you get a live
   but unrouted Worker and a red build ending in *"Successful trigger changes

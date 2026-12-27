@@ -7,9 +7,21 @@
  * runs a matching route before the Custom Domain Worker on the same hostname.
  * Every other path on wrld.design is still served straight from assets.
  *
- * Reads are public. Anything that writes needs the shared passcode, sent in
- * the x-tinder-passcode header and compared against the TINDER_PASSCODE
- * secret. With no secret set, every write is refused.
+ * Three groups of paths:
+ *
+ *   /deck /library /taste   public reads. Nothing in them names a person.
+ *   /my/...                 one signed-in person: who am I, my deck, my yeses,
+ *                           my votes. Behind the Cloudflare Access application
+ *                           for voting.
+ *   /admin/...              changing the deck itself. Behind a second Access
+ *                           application with a shorter list of people.
+ *
+ * Cloudflare Access does the signing in, before a request reaches this code,
+ * and adds a signed token saying who it let through. This Worker never takes
+ * anyone's word for who they are: on /my and /admin it checks that token's
+ * signature, issuer, audience and expiry itself, and the voter is the email
+ * address inside it. Without ACCESS_TEAM_DOMAIN and the audience tag set,
+ * those paths refuse every request.
  *
  * Plain JavaScript, no dependencies, one D1 database (binding: DB).
  */
@@ -29,16 +41,6 @@ const json = (data, status = 200) =>
   });
 
 const fail = (status, error, detail) => json(detail ? { error, detail } : { error }, status);
-
-/** A voter is a self-chosen label, not an identity: lower case, short, letters and digits in any script. */
-export const cleanVoter = (value) =>
-  String(value ?? '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N} _-]/gu, '')
-    .replace(/\s+/g, ' ')
-    .slice(0, 32)
-    .trim();
 
 const cleanText = (value, max) => String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 
@@ -75,31 +77,108 @@ async function shortHash(text) {
   return [...bytes.slice(0, 5)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Compare two strings without leaking where they differ: hash both, then XOR every byte. */
-async function sameSecret(given, expected) {
-  const enc = new TextEncoder();
-  const [a, b] = await Promise.all([
-    crypto.subtle.digest('SHA-256', enc.encode(given)),
-    crypto.subtle.digest('SHA-256', enc.encode(expected)),
-  ]);
-  const x = new Uint8Array(a);
-  const y = new Uint8Array(b);
-  let diff = 0;
-  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
-  return diff === 0;
+// ---------------------------------------------------------------------------
+// Who is asking: the Cloudflare Access token.
+//
+// Access puts a signed JWT in the Cf-Access-Jwt-Assertion header of every
+// request it lets through. It is checked here against the team's published
+// keys, so a request that reached this Worker some other way (a path Access
+// does not cover, a mistake in its setup) is still refused.
+// ---------------------------------------------------------------------------
+const fromBase64Url = (text) => {
+  const b64 = String(text).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return bytes;
+};
+const jsonPart = (text) => JSON.parse(new TextDecoder().decode(fromBase64Url(text)));
+
+// The team's signing keys, kept between requests. They are fetched again once an hour, and at most once a
+// minute when a token names a key that is not here (Access rotates keys; a made-up key id must not cost a fetch each time).
+const KEYS_FOR = 60 * 60 * 1000;
+const KEYS_RETRY = 60 * 1000;
+let keyring = { team: '', at: 0, keys: new Map() };
+
+async function signingKey(team, kid) {
+  const now = Date.now();
+  const age = now - keyring.at;
+  if (keyring.team !== team || age > KEYS_FOR || (!keyring.keys.has(kid) && age > KEYS_RETRY)) {
+    const keys = new Map();
+    try {
+      const res = await fetch(`${team}/cdn-cgi/access/certs`);
+      const body = res.ok ? await res.json() : {};
+      for (const jwk of Array.isArray(body.keys) ? body.keys : []) {
+        if (!jwk || jwk.kty !== 'RSA' || typeof jwk.kid !== 'string') continue;
+        try {
+          keys.set(jwk.kid, await crypto.subtle.importKey('jwk', { kty: 'RSA', n: jwk.n, e: jwk.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']));
+        } catch {
+          // A key that cannot be read is left out; tokens signed with it are refused.
+        }
+      }
+    } catch {
+      // The keys could not be fetched. Keep what is here if it is for this team, so a blip does not sign everyone out.
+    }
+    if (keys.size || keyring.team !== team) keyring = { team, at: now, keys };
+    else keyring.at = now - KEYS_FOR + KEYS_RETRY;   // try again in a minute
+  }
+  return keyring.keys.get(kid) || null;
 }
 
-/** Returns null when the request may write, or the response that refuses it. */
-async function refuseWrite(request, env) {
+const SKEW = 60;   // seconds of clock difference allowed
+
+/**
+ * Returns { who } for a request Access let through for the application with this audience tag,
+ * or { refused } with the response to send. who is the signed-in email address, lower case.
+ * A service token has no email; it is only accepted where allowService is set, as "service:<its name>".
+ */
+async function signedIn(request, env, audience, { allowService = false } = {}) {
+  const team = typeof env.ACCESS_TEAM_DOMAIN === 'string' ? env.ACCESS_TEAM_DOMAIN.trim().replace(/\/+$/, '') : '';
+  const aud = typeof audience === 'string' ? audience.trim() : '';
+  if (!team || !aud) return { refused: fail(503, 'voting_off', 'Sign-in is not set up yet.') };
+  const refused = { refused: fail(401, 'sign_in', 'Sign in to keep going.') };
+
+  const token = request.headers.get('cf-access-jwt-assertion') || '';
+  const parts = token.split('.');
+  if (parts.length !== 3) return refused;
+  let header, claims, signature;
+  try {
+    header = jsonPart(parts[0]);
+    claims = jsonPart(parts[1]);
+    signature = fromBase64Url(parts[2]);
+  } catch {
+    return refused;
+  }
+  if (!header || header.alg !== 'RS256' || typeof header.kid !== 'string' || !claims || typeof claims !== 'object') return refused;
+  const key = await signingKey(team, header.kid);
+  if (!key) return refused;
+  const good = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, signature, new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+  if (!good) return refused;
+
+  const now = Math.floor(Date.now() / 1000);
+  const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+  if (claims.iss !== team || !audiences.includes(aud)) return refused;
+  if (typeof claims.exp !== 'number' || claims.exp < now - SKEW) return refused;
+  if (typeof claims.nbf === 'number' && claims.nbf > now + SKEW) return refused;
+
+  const email = typeof claims.email === 'string' ? claims.email.trim().toLowerCase().slice(0, 254) : '';
+  if (email && /^[^\s@]+@[^\s@]+$/.test(email)) return { who: email };
+  const service = typeof claims.common_name === 'string' ? cleanText(claims.common_name, 120) : '';
+  if (allowService && service) return { who: `service:${service}` };
+  return { refused: fail(403, 'no_identity', 'That sign-in carries no email address.') };
+}
+
+/**
+ * For a request that changes something. Returns null when it may go ahead, or the response that refuses it.
+ * A browser sends Origin on these; one from another site is refused, whatever cookie came with it.
+ */
+async function refuseWrite(request, env, who) {
+  const origin = request.headers.get('origin');
+  if (origin && origin !== new URL(request.url).origin) return fail(403, 'cross_site');
   if (env.WRITES) {
-    const key = request.headers.get('cf-connecting-ip') || 'unknown';
-    const { success } = await env.WRITES.limit({ key });
+    const { success } = await env.WRITES.limit({ key: who });
     if (!success) return fail(429, 'slow_down', 'Too many requests. Try again in a minute.');
   }
-  const expected = typeof env.TINDER_PASSCODE === 'string' ? env.TINDER_PASSCODE : '';
-  if (!expected) return fail(503, 'voting_off', 'Voting is not set up yet.');
-  const given = request.headers.get('x-tinder-passcode') || '';
-  if (!given || !(await sameSecret(given, expected))) return fail(401, 'bad_passcode', 'That passcode is not right.');
   return null;
 }
 
@@ -148,18 +227,19 @@ const cardOut = (row) => ({
 });
 
 // ---------------------------------------------------------------------------
-// GET /deck: cards this voter has not judged yet, in random order.
+// GET /deck: every active card, for looking through. Public.
+// GET /my/deck: the cards the signed-in person has not judged yet.
 //
-// With ?seed=<1..1000002> the order is a fixed shuffle for that seed instead,
-// and ?offset= pages through it. That is how the look-only view reaches every
-// card exactly once: with nothing saved, a random draw would keep repeating.
+// The order is random. With ?seed=<1..1000002> it is a fixed shuffle for that
+// seed instead, and ?offset= pages through it. That is how the look-only view
+// reaches every card exactly once: with nothing saved, a random draw would
+// keep repeating.
 // ---------------------------------------------------------------------------
 const SHUFFLE_PRIME = 1000003;
 const intParam = (url, name, min, max, fallback) =>
   Math.min(Math.max(parseInt(url.searchParams.get(name) || '', 10) || fallback, min), max);
 
-async function deck(url, env) {
-  const voter = cleanVoter(url.searchParams.get('voter'));
+async function deck(url, env, voter = '') {
   const category = slug(url.searchParams.get('category'));
   const limit = intParam(url, 'limit', 1, 60, 24);
   const seed = intParam(url, 'seed', 0, SHUFFLE_PRIME - 1, 0);
@@ -184,26 +264,26 @@ async function deck(url, env) {
 }
 
 // ---------------------------------------------------------------------------
-// POST /session: lets the page confirm a passcode before the first swipe.
+// GET /my: who Access says is signed in. The page asks this on load.
+// GET /my/login: the address the "Sign in to vote" button opens. Access shows
+// its sign-in page first; whoever gets this far is signed in, so send them back
+// to the deck.
 // ---------------------------------------------------------------------------
-async function session(request, env) {
-  const refused = await refuseWrite(request, env);
-  return refused || json({ ok: true });
-}
+const me = (who) => json({ email: who });
+const backToDeck = () => new Response(null, { status: 302, headers: { location: '/tinder/', 'cache-control': 'no-store' } });
 
 // ---------------------------------------------------------------------------
-// POST /votes: one yes or no. Voting again on the same card replaces it.
-// DELETE /votes: undo.
+// POST /my/votes: one yes or no from the signed-in person. Voting again on the
+// same card replaces it.
+// DELETE /my/votes: undo.
 // ---------------------------------------------------------------------------
-async function vote(request, env) {
-  const refused = await refuseWrite(request, env);
+async function vote(request, env, voter) {
+  const refused = await refuseWrite(request, env, voter);
   if (refused) return refused;
   const { body, error } = await readBody(request);
   if (error) return error;
 
-  const voter = cleanVoter(body.voter);
   const cardId = cleanText(body.card_id, 200);
-  if (!voter) return fail(400, 'voter_needed', 'Say who is swiping first.');
   if (!cardId) return fail(400, 'card_needed');
 
   if (request.method === 'DELETE') {
@@ -227,14 +307,14 @@ async function vote(request, env) {
 }
 
 // ---------------------------------------------------------------------------
-// GET /library: everything with at least one yes, most agreed-on first.
-// ?voter= narrows the list to cards that voter said yes to. The tallies and
-// the order still count everyone's votes. Paged: ?limit= (60 by default, 120
-// at most) and ?offset=; "more" says whether another page exists.
+// GET /library: everything with at least one yes, most agreed-on first. Public.
+// GET /my/library: only the cards the signed-in person said yes to. The
+// tallies and the order still count everyone's votes.
+// Paged: ?limit= (60 by default, 120 at most) and ?offset=; "more" says whether
+// another page exists.
 // ---------------------------------------------------------------------------
-async function library(url, env) {
+async function library(url, env, voter = '') {
   const category = slug(url.searchParams.get('category'));
-  const voter = cleanVoter(url.searchParams.get('voter'));
   const limit = intParam(url, 'limit', 1, 120, 60);
   const offset = intParam(url, 'offset', 0, 1000000, 0);
   // One row more than asked for tells us whether another page exists.
@@ -330,8 +410,8 @@ async function taste(env) {
 }
 
 // ---------------------------------------------------------------------------
-// POST /cards: how the deck grows. Up to 200 cards a call; a card whose id
-// already exists is updated, so a rerun of the same import is safe.
+// POST /admin/cards: how the deck grows. Up to 200 cards a call; a card whose
+// id already exists is updated, so a rerun of the same import is safe.
 //
 // The link is what makes a design itself, and the database enforces it: url
 // is unique. A card whose link the deck already holds updates that card and
@@ -348,8 +428,8 @@ async function taste(env) {
 // keeps its link and its votes: the import of the new one is skipped and
 // reported, never written over the old one.
 // ---------------------------------------------------------------------------
-async function addCards(request, env) {
-  const refused = await refuseWrite(request, env);
+async function addCards(request, env, who) {
+  const refused = await refuseWrite(request, env, who);
   if (refused) return refused;
   const { body, error } = await readBody(request);
   if (error) return error;
@@ -413,10 +493,28 @@ export default {
       if (path === '/deck' && method === 'GET') return await deck(url, env);
       if (path === '/library' && method === 'GET') return await library(url, env);
       if (path === '/taste' && method === 'GET') return await taste(env);
-      if (path === '/session' && method === 'POST') return await session(request, env);
-      if (path === '/votes' && (method === 'POST' || method === 'DELETE')) return await vote(request, env);
-      if (path === '/cards' && method === 'POST') return await addCards(request, env);
-      if (['/deck', '/library', '/taste', '/session', '/votes', '/cards'].includes(path)) return fail(405, 'wrong_method');
+
+      if (path === '/my' || path.startsWith('/my/')) {
+        const { who, refused } = await signedIn(request, env, env.ACCESS_AUD);
+        if (refused) return refused;
+        if (path === '/my' && method === 'GET') return me(who);
+        if (path === '/my/login' && method === 'GET') return backToDeck();
+        if (path === '/my/deck' && method === 'GET') return await deck(url, env, who);
+        if (path === '/my/library' && method === 'GET') return await library(url, env, who);
+        if (path === '/my/votes' && (method === 'POST' || method === 'DELETE')) return await vote(request, env, who);
+        if (['/my', '/my/login', '/my/deck', '/my/library', '/my/votes'].includes(path)) return fail(405, 'wrong_method');
+        return fail(404, 'not_found');
+      }
+
+      if (path.startsWith('/admin/')) {
+        const { who, refused } = await signedIn(request, env, env.ACCESS_ADMIN_AUD, { allowService: true });
+        if (refused) return refused;
+        if (path === '/admin/cards' && method === 'POST') return await addCards(request, env, who);
+        if (path === '/admin/cards') return fail(405, 'wrong_method');
+        return fail(404, 'not_found');
+      }
+
+      if (['/deck', '/library', '/taste'].includes(path)) return fail(405, 'wrong_method');
       return fail(404, 'not_found');
     } catch (err) {
       console.error('tinder api error', path, err && err.stack ? err.stack : err);

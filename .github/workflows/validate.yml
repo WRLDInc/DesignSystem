@@ -67,7 +67,7 @@ jobs:
       # this job installs from the lockfile like the registry job does.
       - run: npm ci
       # seed.sql is generated from cards.seed.json; an edit to one without the
-      # other fails here. Then the Worker's own tests: deck, passcode gate,
+      # other fails here. Then the Worker's own tests: deck, Access sign-in check,
       # votes, undo, the Taste maths and card imports.
       - name: Seed file is current and the API tests pass
         run: npm run tinder:check

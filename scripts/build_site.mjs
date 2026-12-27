@@ -494,8 +494,9 @@ const isExternal = (u) =>
  * the gate below.
  *
  *   /tinder/api/  the swipe deck's vote store (workers/tinder/)
+ *   /cdn-cgi/     Cloudflare's own paths on every zone (the swipe deck's sign-out link goes to Access there)
  */
-const SERVED_ELSEWHERE = ['/tinder/api/'];
+const SERVED_ELSEWHERE = ['/tinder/api/', '/cdn-cgi/'];
 const isServedElsewhere = (u) => SERVED_ELSEWHERE.some((prefix) => u.startsWith(prefix));
 
 

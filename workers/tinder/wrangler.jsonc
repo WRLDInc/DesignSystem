@@ -12,7 +12,8 @@
   // Workers Builds for the site does not deploy this file.
   //
   // First-time setup is in workers/tinder/README.md: create the D1 database,
-  // paste its id below, apply schema.sql and seed.sql, set TINDER_PASSCODE.
+  // paste its id below, apply schema.sql and seed.sql, create the two Cloudflare
+  // Access applications and paste their audience tags below.
   // ---------------------------------------------------------------------------
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "wrlddesign-tinder",
@@ -32,14 +33,25 @@
     {
       "binding": "DB",
       "database_name": "wrlddesign-tinder",
-      // Replace with the id that `wrangler d1 create wrlddesign-tinder` prints.
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      // The id `wrangler d1 create wrlddesign-tinder` printed. Not a secret.
+      "database_id": "f4238adf-2473-4d34-995b-383b48d33441"
     }
   ],
 
-  // Caps writes and passcode attempts per visitor address, per Cloudflare
-  // location. Swiping tops out at a couple of votes a second, so 120 a minute
-  // never gets in a person's way.
+  // Who may vote is decided by Cloudflare Access, not here. These three values
+  // only tell the Worker which Access tokens to accept; none of them is a secret.
+  //   ACCESS_TEAM_DOMAIN  the Zero Trust team that signs the tokens
+  //   ACCESS_AUD          audience tag of the application on wrld.design/tinder/api/my
+  //   ACCESS_ADMIN_AUD    audience tag of the application on wrld.design/tinder/api/admin
+  // With an audience tag left empty, every request on those paths is refused.
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "https://wrld.cloudflareaccess.com",
+    "ACCESS_AUD": "6f522c0e670f481435b43c32bac17aeb198fc97b479439b3d8514610383b231e",
+    "ACCESS_ADMIN_AUD": "e2885ce4d8d7b2608c71f12fe6c15ae6a3385bada03442133ebbb46d4c7f4bb5"
+  },
+
+  // Caps writes per signed-in person, per Cloudflare location. Swiping tops out
+  // at a couple of votes a second, so 120 a minute never gets in a person's way.
   "ratelimits": [
     {
       "name": "WRITES",
@@ -47,9 +59,6 @@
       "simple": { "limit": 120, "period": 60 }
     }
   ],
-
-  // TINDER_PASSCODE is a secret, set outside this file:
-  //   npx wrangler secret put TINDER_PASSCODE --config workers/tinder/wrangler.jsonc
 
   "observability": {
     "enabled": true,

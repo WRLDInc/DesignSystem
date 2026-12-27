@@ -1,13 +1,17 @@
 /* wrld.design/tinder: the design swipe deck.
    Plain JavaScript, no dependencies. Talks to /tinder/api on the same origin
    (a separate Worker; see workers/tinder/). Text from the API is only ever
-   written with textContent, and image and link addresses must be https. */
+   written with textContent, and image and link addresses must be https.
+
+   Anyone can look. Voting takes a sign-in, and Cloudflare Access does that:
+   the paths under /tinder/api/my sit behind it. This page holds no password
+   and no token. It asks /tinder/api/my who is signed in, and sends people
+   to /tinder/api/my/login to sign in. */
 (function () {
   'use strict';
 
   var API = '/tinder/api';
-  var KEY_VOTER = 'wrld-tinder-voter';
-  var KEY_PASS = 'wrld-tinder-pass';
+  var SIGN_IN = API + '/my/login';
   var REASON_LABELS = { layout: 'Layout', motion: 'Motion', color: 'Color', type: 'Type', texture: 'Texture', density: 'Density' };
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
@@ -29,16 +33,11 @@
   var httpsOnly = function (value) {
     try { var parsed = new Address(String(value)); return parsed.protocol === 'https:' ? parsed.href : ''; } catch (e) { return ''; }
   };
-  // The same rule the vote store applies (cleanVoter in workers/tinder/src/index.js): letters and digits in any
-  // script, spaces, _ and -. A name with none of those would be refused on every answer, so it is caught here.
-  var NOT_NAME; try { NOT_NAME = new RegExp('[^\\p{L}\\p{N} _-]', 'gu'); } catch (e) { NOT_NAME = /[^a-z0-9 _-]/g; }
-  var cleanVoter = function (value) { return String(value || '').trim().toLowerCase().replace(NOT_NAME, '').replace(/\s+/g, ' ').slice(0, 32).trim(); };
   var newSeed = function () { return 1 + Math.floor(Math.random() * 1000001); };
   var reduced = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; };
 
   var state = {
-    voter: store.get(KEY_VOTER),
-    pass: store.get(KEY_PASS),
+    me: '',             // the signed-in email address, as the vote store reports it; empty while looking only
     queue: [],          // cards waiting, top first
     seen: Object.create(null), // ids judged in this visit, so a refill never repeats one
     history: [],        // [{card, vote}] for undo
@@ -68,17 +67,22 @@
   function say(text) { announceEl.textContent = ''; setTimeout(function () { announceEl.textContent = text; }, 30); }
   function setStatus(text) { statusEl.textContent = text || ''; }
 
+  // Paths under /my and /admin belong to a signed-in person. Cloudflare Access answers them with a redirect to
+  // its sign-in page when the session is missing or has ended; a background request cannot follow that, so it is
+  // not followed and counts as "not signed in" (status 401). Other paths are public and carry no cookie.
   function api(path, options) {
     options = options || {};
+    var personal = /^\/(my|admin)(\/|\?|$)/.test(path);
     var headers = {};
     if (options.body) headers['content-type'] = 'application/json';
-    if (options.write) headers['x-tinder-passcode'] = state.pass;
     return fetch(API + path, {
       method: options.method || 'GET',
       headers: headers,
       body: options.body ? JSON.stringify(options.body) : undefined,
-      credentials: 'omit'
+      credentials: personal ? 'same-origin' : 'omit',
+      redirect: personal ? 'manual' : 'follow'
     }).then(function (res) {
+      if (res.type === 'opaqueredirect') { var out = new Error('sign in'); out.status = 401; throw out; }
       return res.json().catch(function () { return {}; }).then(function (data) {
         if (!res.ok) { var err = new Error(data.detail || data.error || ('HTTP ' + res.status)); err.status = res.status; throw err; }
         return data;
@@ -105,71 +109,56 @@
   $$('.tab').forEach(function (tab) { tab.addEventListener('click', function () { show(tab.dataset.view); }); });
   var currentView = function () { var t = $('.tab[aria-pressed="true"]'); return t ? t.dataset.view : 'swipe'; };
 
-  // ---- unlock --------------------------------------------------------------
-  var unlockForm = $('[data-unlock]');
-  var unlockError = $('[data-unlock-error]');
+  // ---- sign-in ------------------------------------------------------------
+  var signInCard = $('[data-sign-in]');
+  var signInNote = $('[data-sign-in-note]');
   var deckParts = $$('[data-deck-wrap]');   // the reasons and the yes and no buttons
   var lookRow = $('[data-look]');
   var locked = true;                         // locked: anyone can look through the deck, nothing is saved
-  var whoBtn = $('[data-who]');
+  var whoBox = $('[data-who]');
 
-  function showUnlock(message) {
+  // Looking only, with the way to sign in beside the deck.
+  function showSignIn(message) {
     show('swipe');
     deckParts.forEach(function (part) { part.hidden = true; });
     locked = true;
+    state.me = '';
     lookRow.hidden = false;
     deckEl.classList.add('is-look');
-    unlockForm.hidden = false;
-    whoBtn.hidden = true;
-    // Keep a name that is already typed: a wrong passcode should not cost the person their name.
-    if (!$('#voter').value) $('#voter').value = state.voter;
-    unlockError.hidden = !message;
-    unlockError.textContent = message || '';
+    signInCard.hidden = false;
+    whoBox.hidden = true;
+    signInNote.hidden = !message;
+    signInNote.textContent = message || '';
   }
   function showDeck() {
-    unlockForm.hidden = true;
+    signInCard.hidden = true;
     deckParts.forEach(function (part) { part.hidden = false; });
     locked = false;
     lookRow.hidden = true;
     deckEl.classList.remove('is-look');
-    whoBtn.hidden = false;
-    $('[data-who-name]').textContent = state.voter;
+    whoBox.hidden = false;
+    $('[data-who-name]').textContent = state.me;
+    $('[data-sign-out]').title = 'Signed in as ' + state.me + '. Signs you out of WRLD sign-in on this browser.';
   }
-  whoBtn.addEventListener('click', function () { showUnlock(''); resetDeck(); $('#voter').focus(); });
 
-  function unlock() {
-    var voter = $('#voter').value.trim().slice(0, 32);
-    var pass = $('#pass').value;
-    var button = $('[data-unlock-go]');
-    if (button.disabled) return;
-    var named = !!cleanVoter(voter);
-    if (!named || !pass) {
-      unlockError.hidden = false;
-      unlockError.textContent = !voter ? 'Add your name so your answers can be told apart.'
-        : !named ? 'Use letters or numbers in your name.' : 'Enter the passcode.';
-      $(!named ? '#voter' : '#pass').focus();
-      return;
-    }
-    button.disabled = true;
-    state.pass = pass;
-    api('/session', { method: 'POST', write: true }).then(function () {
-      state.voter = voter;
-      store.set(KEY_VOTER, voter);
-      store.set(KEY_PASS, pass);
-      $('#pass').value = '';
+  // The session ended while voting (or the person was taken off the list): back to looking only.
+  function signedOut() {
+    showSignIn('Your sign-in has ended. Sign in again to keep voting.');
+    resetDeck();
+  }
+
+  // Ask the vote store who is signed in. Until it answers, and whenever it says nobody, the page is look-only.
+  function whoAmI() {
+    return api('/my').then(function (data) {
+      if (!data.email) return;
+      state.me = String(data.email);
       showDeck();
       resetDeck();
-      window.scrollTo(0, 0);   // on a phone the unlock card sits under the deck
     }).catch(function (err) {
-      state.pass = '';
-      store.del(KEY_PASS);
-      showUnlock(err.status === 401 ? 'That passcode is not right.' : err.status === 429 ? 'Too many tries. Wait a minute and try again.' : err.status === 503 ? 'Voting is not set up yet.' : 'The vote store is not answering. Try again shortly.');
-    }).then(function () { button.disabled = false; });
+      if (err.status === 503) showSignIn('Voting is not set up yet. You can still look through the deck.');
+      else if (err.status === 403) showSignIn('That sign-in cannot vote here.');
+    });
   }
-  $('[data-unlock-go]').addEventListener('click', unlock);
-  ['#voter', '#pass'].forEach(function (sel) {
-    $(sel).addEventListener('keydown', function (event) { if (event.key === 'Enter') { event.preventDefault(); unlock(); } });
-  });
 
   // ---- deck ----------------------------------------------------------------
   function fillCategories(select, categories, keep) {
@@ -190,11 +179,12 @@
     state.loading = true;
     var gen = state.gen, look = locked;
     var query = '?category=' + encodeURIComponent(state.category) + '&limit=24' +
-      (look ? '&seed=' + state.seed + '&offset=' + state.offset : '&voter=' + encodeURIComponent(state.voter));
+      (look ? '&seed=' + state.seed + '&offset=' + state.offset : '');
     // Let answers already sent land first, so the store's count of what is left needs no correcting here.
     var settled = look ? Promise.resolve() : waitForWrites();
-    settled.then(function () { return api('/deck' + query); }).then(function (data) {
-      if (gen !== state.gen) return;   // the category or the voter changed while this was on its way
+    var lost = false;
+    settled.then(function () { return api((look ? '/deck' : '/my/deck') + query); }).then(function (data) {
+      if (gen !== state.gen) return;   // the category or the person changed while this was on its way
       var have = Object.create(null);
       state.queue.forEach(function (c) { have[c.id] = true; });
       data.cards.forEach(function (card) {
@@ -216,10 +206,12 @@
         state.ready = true;
       }
       if (!state.notice) setStatus('');   // a notice about an answer that was not saved stays until the next answer
-    }).catch(function () {
-      if (gen === state.gen) state.down = true;
+    }).catch(function (err) {
+      if (gen !== state.gen) return;
+      if (!look && err && err.status === 401) lost = true; else state.down = true;
     }).then(function () {
       state.loading = false;
+      if (lost && gen === state.gen) { signedOut(); return; }
       // A reset that arrived mid-request could not start its own; start it now.
       if (gen !== state.gen) { refill(); return; }
       // Looking only, a page can hold nothing new (cards already passed). The offset has moved on, so ask again.
@@ -403,16 +395,16 @@
     var token = {};
     if (state.latest[card.id]) state.latest[card.id].gone = true;
     state.latest[card.id] = token;
-    var voter = state.voter, gen = state.gen;
+    var gen = state.gen;
     write(card.id, function () {
-      return api('/votes', { method: 'POST', write: true, body: { card_id: card.id, voter: voter, vote: vote, reasons: reasons } });
+      return api('/my/votes', { method: 'POST', body: { card_id: card.id, vote: vote, reasons: reasons } });
     }).then(null, function (err) {
       // Undone or answered again since: that later step owns the card now.
       if (token.gone) return;
-      // The deck has changed since (another category or voter), so the card does not go back on top of it.
+      // The deck has changed since (another category, or signed out), so the card does not go back on top of it.
       // The person still has to know that nothing was saved: the card will come round again.
       if (gen !== state.gen) {
-        if (err.status === 401) { state.pass = ''; store.del(KEY_PASS); showUnlock('The passcode has changed. Enter the new one to keep going.'); resetDeck(); }
+        if (err.status === 401) { if (!locked) signedOut(); }
         else { state.notice = true; setStatus('Your answer on "' + card.name + '" was not saved. It will come up again.'); }
         return;
       }
@@ -423,7 +415,7 @@
       state.remaining += 1;
       clearReasons();
       render();
-      if (err.status === 401) { state.pass = ''; store.del(KEY_PASS); showUnlock('The passcode has changed. Enter the new one to keep going.'); resetDeck(); }
+      if (err.status === 401) signedOut();
       else { state.notice = true; setStatus(err.status === 429 ? 'Slow down a little: that answer was not saved.' : 'That answer was not saved. It is back on top of the deck.'); }
     });
     leave(fromNode || $('.card.is-top', deckEl), vote === 'yes' ? 1 : -1);
@@ -436,7 +428,6 @@
     if (state.notice) { state.notice = false; setStatus(''); }
     if (state.latest[last.card.id]) state.latest[last.card.id].gone = true;
     state.latest[last.card.id] = {};
-    var voter = state.voter;
     delete state.seen[last.card.id];
     state.queue.unshift(last.card);
     state.remaining += 1;
@@ -444,8 +435,9 @@
     render();
     say('Brought back: ' + last.card.name);
     write(last.card.id, function () {
-      return api('/votes', { method: 'DELETE', write: true, body: { card_id: last.card.id, voter: voter } });
-    }).catch(function () {
+      return api('/my/votes', { method: 'DELETE', body: { card_id: last.card.id } });
+    }).catch(function (err) {
+      if (err && err.status === 401) { if (!locked) signedOut(); return; }
       state.notice = true;
       setStatus('The earlier answer could not be removed. Answer this card again to replace it.');
     });
@@ -534,17 +526,16 @@
     var seq = ++librarySeq;   // only the newest request may paint
     var mine = $('[data-lib-mine]').checked;
     if (!append) { libraryShown = 0; moreBtn.hidden = true; grid.textContent = ''; }
-    if (mine && !cleanVoter(state.voter)) {
+    if (mine && !state.me) {
       grid.textContent = '';
-      status.textContent = 'Unlock voting on the Swipe tab first. Your own yeses show here after that.';
+      status.textContent = 'Sign in on the Swipe tab first. Your own yeses show here after that.';
       return;
     }
-    var query = '?category=' + encodeURIComponent($('[data-lib-category]').value) + (mine ? '&voter=' + encodeURIComponent(state.voter) : '') +
-      '&limit=' + LIBRARY_PAGE + '&offset=' + libraryShown;
+    var query = '?category=' + encodeURIComponent($('[data-lib-category]').value) + '&limit=' + LIBRARY_PAGE + '&offset=' + libraryShown;
     status.textContent = 'Loading.';
     moreBtn.disabled = true;
     waitForWrites().then(function () {
-      if (seq === librarySeq) return api('/library' + query);
+      if (seq === librarySeq) return api((mine ? '/my/library' : '/library') + query);
     }).then(function (data) {
       if (seq !== librarySeq || !data) return;
       if (!append) grid.textContent = '';
@@ -564,10 +555,10 @@
       moreBtn.hidden = !data.more;
       moreBtn.disabled = false;
       status.textContent = libraryShown ? '' : 'Nothing here yet. A yes on the Swipe tab puts a design in the library.';
-    }).catch(function () {
+    }).catch(function (err) {
       if (seq !== librarySeq) return;
       moreBtn.disabled = false;
-      status.textContent = 'The vote store is not answering.';
+      status.textContent = mine && err && err.status === 401 ? 'Your sign-in has ended. Sign in again on the Swipe tab to see your own yeses.' : 'The vote store is not answering.';
     });
   }
   $('[data-lib-category]').addEventListener('change', function () { loadLibrary(false); });
@@ -657,6 +648,8 @@
   }
 
   // ---- start ---------------------------------------------------------------
-  if (state.voter && state.pass) showDeck(); else showUnlock('');
+  // Open on the look-only deck straight away; switch to voting if the store says someone is signed in.
+  showSignIn('');
   refill();
+  whoAmI();
 })();
