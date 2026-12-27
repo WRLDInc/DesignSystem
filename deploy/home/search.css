@@ -1,4 +1,4 @@
-/* Copied from the search dialog in deploy/index.html. When /2027/ becomes the homepage, this is the only copy. */
+/* Styles the dialog at the end of deploy/index.html. The spec is docs/AI_SEARCH_AGENTS.md, section 5. */
 /* ── WRLD.AI search overlay — docs/AI_SEARCH_AGENTS.md §5. Same toolset as wrld.tech: the
    Cloudflare AI Search namespace endpoint (search.wrld.ai) and its pinned v0.0.40 web components,
    called straight from the browser (this Worker is assets-only; CORS is the control). ─────────── */

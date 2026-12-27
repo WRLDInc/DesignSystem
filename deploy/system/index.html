@@ -24,46 +24,22 @@
 <!-- The system's own entry stylesheet: tokens/tokens.css + colors_and_type.css,
      with self-hosted @font-face pointing at /fonts/. No external font CDN. -->
 <link rel="stylesheet" href="/styles.css" />
+<!--SITE_HEAD-->
 <link rel="stylesheet" href="/system/app.css" />
 </head>
 <body>
 
-<header class="top">
-  <div class="top-inner">
-    <a class="brand" href="#top" aria-label="WRLD design system, back to top">
-      <img class="brand-mark" data-brand-art="on-light" src="/assets/logos/wrld-mark-black.png" alt="" />
-      <img class="brand-mark" data-brand-art="on-dark" src="/assets/logos/wrld-mark-white.png" alt="" />
-      <span class="brand-text">
-        <span class="brand-word">WRLD</span>
-        <span class="brand-sub">Design system</span>
-      </span>
-    </a>
-
-    <div class="top-search">
-      <input id="search" type="search" placeholder="Search the system…" aria-label="Search components, colors, and tokens" autocomplete="off" />
-    </div>
-
-    <div class="top-actions">
-      <a class="ghost-link" href="/">WRLD.design</a>
-      <a class="ghost-link" href="/styleguide/">Styleguide</a>
-      <a class="ghost-link" href="https://github.com/WRLDInc/DesignSystem" target="_blank" rel="noopener">Source repo</a>
-      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Colour theme: auto. Activate to change.">
-        <span class="theme-toggle-dot" aria-hidden="true"></span>
-        <span id="theme-toggle-label">Auto</span>
-      </button>
-    </div>
-  </div>
-</header>
+<!--SITE_HEADER-->
 
 <div class="shell" id="top">
-  <aside class="sidenav" aria-label="Design system sections">
+  <aside class="sidenav" aria-label="Find your way in the system">
     <div class="sidenav-inner">
-      <p class="sidenav-eyebrow">Sections</p>
-      <nav id="sidenav-list"></nav>
+      <input id="search" type="search" placeholder="Filter the previews" aria-label="Filter components, colors and tokens" autocomplete="off" />
+      <nav id="sidenav-list" aria-label="Sections"></nav>
     </div>
   </aside>
 
-  <main class="content">
+  <main class="content" id="main">
     <section class="hero">
       <p class="eyebrow">WRLD Inc. &middot; DBA WRLD Tech Co.</p>
       <h1>The WRLD design system</h1>
@@ -90,25 +66,7 @@
   </main>
 </div>
 
-<footer class="site-footer">
-  <div class="site-footer-inner">
-    <!-- The lockup is a recipe, not an asset: authentic mark + Montserrat WRLD + sub-label. -->
-    <span class="footer-lockup" aria-label="WRLD">
-      <img class="footer-mark" data-brand-art="on-light" src="/assets/logos/wrld-mark-black.png" alt="" />
-      <img class="footer-mark" data-brand-art="on-dark" src="/assets/logos/wrld-mark-white.png" alt="" />
-      <span class="footer-lockup-text"><span class="brand-word">WRLD</span><span class="brand-sub">Inc.</span></span>
-    </span>
-    <p>WRLD Inc. (DBA WRLD Tech Co.) &middot; EIN 84-5122446 &middot; DUNS 03-999-5454</p>
-    <p class="footer-links">
-      <a href="/">WRLD.design</a>
-      <a href="/README.md">Read the system</a>
-      <a href="/brand/CLAUDE.md">Brand brief</a>
-      <a href="/docs/CHANGELOG.md">Changelog</a>
-      <a href="/_ds_manifest.json">Raw manifest</a>
-      <a href="https://github.com/WRLDInc/DesignSystem">Source</a>
-    </p>
-  </div>
-</footer>
+<!--SITE_FOOTER-->
 
 <!-- One shared "Use" dialog. app.js fills it per card. -->
 <div class="modal-backdrop" id="modal-backdrop" hidden>
@@ -140,6 +98,7 @@
   </div>
 </div>
 
+<!--SITE_SEARCH-->
 <script src="/system/app.js"></script>
 </body>
 </html>

@@ -38,7 +38,7 @@ All instances live in the account's `default` namespace today. The namespace exp
 | --- | --- | --- |
 | Namespace public endpoint | `https://search.wrld.ai` (custom domain) · fallback `https://ns-5ad016c9-354a-41a1-86c0-4b5625fb4e37.search.ai.cloudflare.com` | Paths `/search`, `/chat/completions`, `/mcp`. Default hostname enabled. |
 | `instances_allowed` | `wereallylovedesign`, `wrld-search` | One request searches both and merges the chunks; each chunk carries `instance_id`. |
-| Authorized hosts (CORS) | `wrld.ai`, `*.wrld.ai`, `wrld.tech`, `*.wrld.tech`, `wrld.help`, `wrld.host`, `*.wrld.host`, `*.wrldtech.workers.dev`, `*.wrld.dev`, `wrld.dev` | **`wrld.design` is missing** — see §3.3. **Wildcard entries do not match on the preflight** (verified 2026-09-30: `foo.wrld.tech`, `www.wrld.host` and a `*.wrldtech.workers.dev` preview get no `access-control-allow-origin`; exact `wrld.tech`, `wrld.help`, `wrld.dev` do). Treat the list as exact hostnames. Browser-only control; `curl` ignores it. |
+| Authorized hosts (CORS) | `wrld.ai`, `*.wrld.ai`, `wrld.tech`, `*.wrld.tech`, `wrld.help`, `wrld.host`, `*.wrld.host`, `*.wrldtech.workers.dev`, `*.wrld.dev`, `wrld.dev`, `wrld.design` | `wrld.design` was added on 2026-12-26 with the steps in §3.3. **Wildcard entries do not match on the preflight** (verified 2026-09-30: `foo.wrld.tech`, `www.wrld.host` and a `*.wrldtech.workers.dev` preview get no `access-control-allow-origin`; exact `wrld.tech`, `wrld.help`, `wrld.dev` do). Treat the list as exact hostnames. Browser-only control; `curl` ignores it. |
 | Rate limit | not set on the namespace endpoint | Set one before wide promotion (§8). |
 | Instance `wereallylovedesign` | web crawler · source `wrld.tech` · parse `sitemap` · vector only · `@cf/qwen/qwen3-embedding-0.6b` · answers with `@cf/zai-org/glm-5.3` · cache 3 days (`close_enough`) · sync every 6 h | Own public endpoint `74a319b2-7688-483d-aaf8-ccbf087c98dd` with custom domain `search.wrld.tech` (that hostname still answers `400` from another product — DNS was never moved; either move it or remove the custom domain). Authorized hosts on this instance already include `wrld.design` and `wrld.help`. |
 | Instance `wrld-search` | web crawler · source `help.wrld.tech` · parse `sitemap` + discover (depth 1000, subdomains) · **hybrid** vector + keyword · reranking · query rewrite · `@cf/zai-org/glm-4.7-flash` · sync every 6 h | Own public endpoint `dfd00a62-cb04-4bb0-9253-8c95b3c04a89`. NLWeb worker `wrld-search-nlweb.wrldtech.workers.dev`. |
@@ -95,7 +95,7 @@ curl -si -X OPTIONS https://search.wrld.ai/search -H "Origin: https://wrld.desig
   -H "Access-Control-Request-Method: POST" | grep -i access-control-allow-origin
 ```
 
-**Open item (2026-09-30):** `wrld.design` is not yet in the namespace list, so the overlay on the apex shows its "temporarily unavailable" state until step 3 runs. Step 3 is an account change and is left to @Ridgelawrence. The `*.wrldtech.workers.dev` wildcard is listed but does not match, so branch previews show the same state until their exact hostname is added. wrld.tech never hits this because its proxy sends `Origin: https://wrld.tech` server-side.
+**Done (2026-12-26):** `wrld.design` is in the namespace list, and search on the homepage returns results. The `*.wrldtech.workers.dev` wildcard is listed but does not match, so branch previews still show the "temporarily unavailable" state until their exact hostname is added. wrld.tech never hits this because its proxy sends `Origin: https://wrld.tech` server-side.
 
 ## 4. Public vs private use
 
@@ -153,7 +153,7 @@ Filtering uses metadata attributes indexed per chunk. Built-ins: `folder`, `time
 
 ## 5. The WRLD search overlay — interface and specs
 
-This is the interface every WRLD property ships. wrld.tech's `AISearch.astro` is the first implementation; wrld.design's `deploy/index.html` is the static one; `registry/blocks/wrld-search-dialog.tsx` is the React port for shadcn hosts. The reference card is `preview/agents-search-overlay.html`, listed on `/system#agents`.
+This is the interface every WRLD property ships. wrld.tech's `AISearch.astro` is the first implementation; wrld.design's `deploy/index.html` with `deploy/home/search.js` is the static one; `registry/blocks/wrld-search-dialog.tsx` is the React port for shadcn hosts. The reference card is `preview/agents-search-overlay.html`, listed on `/system#agents`.
 
 ### 5.1 Anatomy
 

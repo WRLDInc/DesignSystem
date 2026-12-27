@@ -45,7 +45,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "styleguide": "python3 -m http.server 4747 --directory styleguide",
+    "styleguide": "node scripts/build_site.mjs && echo 'Open http://localhost:4747/styleguide/' && python3 -m http.server 4747 --directory dist",
     "build": "node scripts/build_site.mjs",
     "build:favicons": "python3 scripts/render_logo_pngs.py",
     "serve": "python3 -m http.server 4748 --directory dist",

@@ -16,6 +16,10 @@
     if (swap.dataset.store) try { localStorage.setItem(swap.dataset.store, t); } catch { /* private window: the choice lasts for the visit */ }
     setTheme(t);
   });
+  // The button says what a press will do, whichever way the theme was set.
+  const say = () => swap?.setAttribute('aria-label', `Switch to ${root.dataset.theme === 'dark' ? 'light' : 'dark'}`);
+  say(); addEventListener('wrld:theme', say);
+  new MutationObserver(say).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
   // Until someone picks a theme here, the page keeps following the system.
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
@@ -30,17 +34,24 @@
   nav.querySelector('a.seek')?.setAttribute('aria-haspopup', 'dialog');
   const tops = [...nav.querySelectorAll('.ntop[aria-controls]')];
   let open = null, timer;
+  // As tall as the open panel, or as the space under the bar when the window is short: then the panel scrolls.
+  const fit = () => {
+    const full = open ? document.getElementById(open.getAttribute('aria-controls')).offsetHeight + 2 : 0;
+    const room = innerHeight - Math.max(0, box.getBoundingClientRect().top);
+    box.classList.toggle('long', full > room);
+    box.style.height = Math.min(full, room) + 'px';
+  };
   const show = (btn) => {
     clearTimeout(timer);
     if (btn === open) return;
     tops.forEach((b) => b.setAttribute('aria-expanded', String(b === btn)));
-    if (btn) {
-      box.querySelectorAll('.panel').forEach((p) => { p.hidden = p.id !== btn.getAttribute('aria-controls'); });
-      box.style.height = document.getElementById(btn.getAttribute('aria-controls')).offsetHeight + 2 + 'px';
-    } else box.style.height = '0px';
+    if (btn) box.querySelectorAll('.panel').forEach((p) => { p.hidden = p.id !== btn.getAttribute('aria-controls'); });
+    open = btn; box.scrollTop = 0; // a menu starts at its first link, also after a long one was scrolled
+    fit();
     nav.classList.toggle('open', !!btn);
-    open = btn;
   };
+  // Text wraps differently at another width or zoom, so an open menu is measured again.
+  addEventListener('resize', () => { if (open) fit(); });
   const hover = matchMedia('(hover: hover) and (pointer: fine)');
   let byHover = 0;
   // A pointer passing by must not hide a menu someone is moving through with the keyboard.
@@ -68,14 +79,26 @@
   const burger = nav.querySelector('.burger'), drawer = nav.querySelector('.drawer');
   drawer.hidden = true; drawer.dataset.ready = '';
   // Everything the open drawer covers, skip link included, leaves the tab order until it closes.
-  let covered = [];
+  let covered = [], frozen = root, was = ['', ''];
+  // The page is held still where the browser reads the window's own overflow: on the root if the page sets one there, else on the body.
+  // Anywhere else it would make a scroller inside the page, and a sticky menu would leave the screen.
+  const holder = () => {
+    const { overflowX, overflowY } = getComputedStyle(root);
+    return overflowX === 'visible' && overflowY === 'visible' ? document.body : root;
+  };
+  // How far down the window the bar sits, as it does while a notice above it is in view. The phone menu is that much shorter.
+  const drop = () => nav.style.setProperty('--drop', Math.max(0, nav.getBoundingClientRect().top) + 'px');
+  addEventListener('resize', () => { if (!drawer.hidden) drop(); });
   const setDrawer = (on) => {
     if (on === !drawer.hidden) return;
     if (on) {
+      drop();
       covered = [];
       for (let el = nav; el !== document.body; el = el.parentElement) covered.push(...[...el.parentElement.children].filter((s) => s !== el && !s.inert));
+      frozen = holder(); was = [frozen.style.overflowX, frozen.style.overflowY];
     }
-    drawer.hidden = !on; covered.forEach((el) => { el.inert = on; }); burger.setAttribute('aria-expanded', String(on)); document.body.style.overflow = on ? 'hidden' : '';
+    drawer.hidden = !on; covered.forEach((el) => { el.inert = on; }); burger.setAttribute('aria-expanded', String(on));
+    [frozen.style.overflowX, frozen.style.overflowY] = on ? ['hidden', 'hidden'] : was;
   };
   burger.addEventListener('click', () => setDrawer(drawer.hidden));
   // A link to a section of this page loads nothing, so the menu lets go of the page itself.
@@ -97,8 +120,8 @@
   // The notched menu has no bar behind it until the page moves under it.
   if (notch) { const f = () => nav.classList.toggle('scrolled', scrollY > 24); addEventListener('scroll', f, { passive: true }); f(); }
 
-  // Tabs: [data-tabs] > [role=tablist] with panels named by aria-controls.
-  document.querySelectorAll('[data-tabs]').forEach((t) => {
+  // Tabs: [data-tabs] > [role=tablist] with panels named by aria-controls. Only the ones inside the menu's own .k27 wrapper: a site may have tabs of its own.
+  (nav.closest('.k27') || document).querySelectorAll('[data-tabs]').forEach((t) => {
     const tabs = [...t.querySelectorAll('[role=tab]')];
     const pick = (i, focus) => tabs.forEach((b, j) => {
       const on = i === j;

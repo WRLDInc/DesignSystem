@@ -279,6 +279,7 @@ WRLD.Tech Design System/
 ├── deploy/                           ← web-root overlay: landing page, 404, _headers, robots
 ├── deploy/tinder/                    ← the design swipe deck page at wrld.design/tinder (static)
 ├── workers/tinder/                   ← its vote API: a second Worker + D1 on wrld.design/tinder/api/* (see its README)
+├── partials/                         ← the one menu, footer and search every wrld.design page gets at build time
 ├── scripts/build_site.mjs            ← assembles the published dist/ (allowlist + link check)
 ├── scripts/build_21st_theme.mjs      ← generates registry/theme/wrld.css from tokens/tokens.css
 ├── scripts/publish_21st.mjs          ← manifest-driven publisher for the 21st.dev team library
@@ -346,7 +347,7 @@ straight from the browser because this Worker is assets-only.
 | Annotated reference cards (`/system#agents`) | [`preview/agents-search-overlay.html`](preview/agents-search-overlay.html) · [`preview/agents-answer.html`](preview/agents-answer.html) · [`preview/agents-discovery.html`](preview/agents-discovery.html) |
 | React / shadcn components | [`registry/ui/wrld-search-trigger.tsx`](registry/ui/wrld-search-trigger.tsx) · [`registry/blocks/wrld-search-dialog.tsx`](registry/blocks/wrld-search-dialog.tsx) |
 | Reference Cloudflare McpAgent to build from | [`agents/wrld-search-agent/`](agents/wrld-search-agent/) |
-| The static implementation | [`deploy/index.html`](deploy/index.html) (`#searchBtn`, `#aiDialog`) |
+| The static implementation | [`deploy/index.html`](deploy/index.html) (`#searchBtn`, `#aiDialog`), [`deploy/home/search.js`](deploy/home/search.js), [`deploy/home/search.css`](deploy/home/search.css) |
 
 ### Quotes and agreements
 

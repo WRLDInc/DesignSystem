@@ -1,0 +1,21 @@
+<dialog id="aiDialog" class="ai-dialog" aria-labelledby="aiTitle" data-endpoint="https://search.wrld.ai" data-script="https://search.wrld.ai/assets/v0.0.40/search-snippet.es.js">
+  <div class="ai-head">
+    <div><div class="eb">Search · Discover · Ask</div><h2 id="aiTitle">WRLD.AI</h2></div>
+    <div class="ai-ctl">
+      <button type="button" class="ai-ib" id="aiExpand" aria-label="Expand WRLD.AI" aria-pressed="false" title="Expand WRLD.AI"><svg class="max" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg><svg class="min" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg></button>
+      <button type="button" class="ai-ib" id="aiClose" aria-label="Close WRLD.AI search" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+  </div>
+  <div class="ai-tabs" role="tablist" aria-label="WRLD.AI mode">
+    <button type="button" role="tab" id="aiSearchTab" aria-controls="aiSearchPanel" aria-selected="true"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></i><span>Search</span></button>
+    <button type="button" role="tab" id="aiChatTab" aria-controls="aiChatPanel" aria-selected="false" tabindex="-1"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></svg></i><span>Ask WRLD.AI</span></button>
+  </div>
+  <div class="ai-notice" role="status" aria-live="polite"><span id="aiStatus">Loading WRLD.AI…</span><button type="button" id="aiRetry" hidden>Try again</button><a href="https://wrld.tech/contact" id="aiContact" hidden>Talk to WRLD</a></div>
+  <section id="aiSearchPanel" class="ai-panel" role="tabpanel" aria-labelledby="aiSearchTab">
+    <search-bar-snippet placeholder="Search WRLD services, guides and the design system…" max-results="10" max-render-results="10" debounce-ms="450" show-url="true" disable-analytics="true" hidden></search-bar-snippet>
+  </section>
+  <section id="aiChatPanel" class="ai-panel" role="tabpanel" aria-labelledby="aiChatTab" hidden>
+    <chat-page-snippet placeholder="What would you like to know?" hidden></chat-page-snippet>
+  </section>
+  <footer class="ai-foot"><span>Answers from WRLD content. Check sources before acting.</span><span><kbd>Esc</kbd> to close</span></footer>
+</dialog>
