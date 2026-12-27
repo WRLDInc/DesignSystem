@@ -5,4 +5,3 @@
 /* The wrapper has no box, so the menu can stay in view for the whole page and not just for its own height. */
 .k27.site-top { display: contents }
 .k27.k27 .nb { white-space: nowrap }
-.k27.k27 .foot-end a { margin-left: 0 }

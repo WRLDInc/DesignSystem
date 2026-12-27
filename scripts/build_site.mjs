@@ -34,6 +34,8 @@ import {
 import { createHash } from 'node:crypto';
 import { dirname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { footer } from '../kits/2027/footer.mjs';
+import siteFooter from '../partials/footer.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(REPO, 'dist');
@@ -176,12 +178,13 @@ cpSync(OVERLAY, DIST, { recursive: true });
 // ---------------------------------------------------------------------------
 // 3a. One menu, one footer, one search dialog for every page of the site.
 //     They live in partials/ (not published) and go where a page has the
-//     markers. styleguide/index.html is re-synced from the Claude Design
+//     markers. The footer is the one every WRLD site shares: its lists are in
+//     kits/2027/footer.mjs, and partials/footer.mjs holds this site's own row. styleguide/index.html is re-synced from the Claude Design
 //     project, which drops the markers: a missing one stops the build, so the
 //     page can never ship without its menu. See partials/README.md.
 // ---------------------------------------------------------------------------
 const partial = (name) => readFileSync(join(REPO, 'partials', `${name}.html`), 'utf8').trim();
-const SHELL = { head: partial('head'), header: partial('header'), footer: partial('footer'), search: partial('search') };
+const SHELL = { head: partial('head'), header: partial('header'), footer: footer(siteFooter), search: partial('search') };
 const SHELL_PAGES = [
   // The home page's own wrapper is already .k27, and its menu sits over the hero.
   { file: 'index.html', path: '/', inner: false },
@@ -195,10 +198,11 @@ if (!SHELL.header.includes('{{place}}')) {
 for (const { file, path, inner } of SHELL_PAGES) {
   const current = (html) => html.replaceAll(`href="${path}"`, `href="${path}" aria-current="page"`);
   const header = current(SHELL.header.replace('{{place}}', inner ? ' stick' : ''));
-  const footer = current(SHELL.footer);
+  // The home page is already marked in the footer, as the WRLD site you are on.
+  const foot = path === '/' ? SHELL.footer : current(SHELL.footer);
   const parts = {
     SITE_HEADER: inner ? `<div class="k27 site-top">\n${header}\n</div>` : header,
-    SITE_FOOTER: inner ? `<div class="k27 site-end">\n${footer}\n</div>` : footer,
+    SITE_FOOTER: inner ? `<div class="k27 site-end">\n${foot}\n</div>` : foot,
     SITE_SEARCH: SHELL.search,
     ...(inner && { SITE_HEAD: SHELL.head }),
   };

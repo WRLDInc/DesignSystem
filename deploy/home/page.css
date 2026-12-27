@@ -93,7 +93,6 @@ body { margin: 0; background: var(--wrld-bg) }
 .k27.k27 .end h2 { text-align: left; max-width: 12em; margin: 0 }
 .k27.k27 .end .lede { margin: var(--wrld-space-4) 0 0; text-align: left }
 .k27.k27 .end .row { justify-content: flex-start; margin-top: var(--wrld-space-8) }
-.k27.k27 .foot-end a { margin-left: 0 }
 
 @media (max-width: 1000px) {
   .k27.k27 .w7, .k27.k27 .w5 { grid-column: span 12 }
@@ -126,4 +125,4 @@ body { margin: 0; background: var(--wrld-bg) }
 .k27.k27 .previews li a::first-letter { text-transform: uppercase }
 .k27.k27 .previews :is(summary, li a):hover { color: var(--link) }
 
-.k27.k27 .foot-end .nb { white-space: nowrap }
+.k27.k27 .nb { white-space: nowrap }

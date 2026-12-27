@@ -1,11 +1,12 @@
 # The menu, footer and search on wrld.design
 
-One copy of each, for every page of the site. Change a link here and it changes everywhere.
+One copy of each, for every page of the site. Change a link here and it changes everywhere. The footer's lists are shared by
+every WRLD site, so those links are in `kits/2027/footer.mjs`: change one there and copy the kit to the other sites.
 
 | File | What it is |
 | --- | --- |
 | `header.html` | The menu: the bar, its panels, and the phone drawer |
-| `footer.html` | The footer |
+| `footer.mjs` | What this site brings to the shared footer: its line, contact details, row of its own pages and legal line |
 | `search.html` | The WRLD.AI search dialog that the menu's search button opens |
 | `head.html` | The styles and scripts the reference pages need for the three above. The home page has its own head |
 

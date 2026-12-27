@@ -22,6 +22,12 @@ All notable changes to the WRLD Design System are documented here. This project 
   holds the page still on any site, and reuses the icons the panels draw. Keyboard focus is visible on its Menu
   button and on the buttons inside it.
 
+- **One footer for every WRLD site.** `kits/2027/footer.mjs` holds the four lists all sites show, the profile buttons and the
+  markup. The Astro `Foot` prints it, and `scripts/build_site.mjs` prints it here with what `partials/footer.mjs` adds. Each
+  site brings its line, contact details, a row of its own pages and its legal line. `js/foot.js` writes the live state beside
+  "System status". `Foot` takes `site`, `sub`, `line` and `here` instead of `data` (`docs/KIT_2027.md`, "One footer for
+  every site").
+
 - **A new wrld.design homepage.** Built from the 2027 kit, it replaces the previous page after a review at `/2027`,
   which now redirects to `/`. The page is `deploy/index.html` with its own files in `deploy/home/`. It adds a canonical
   link, structured data and a share image, and keeps the preview card list, the company links and the WRLD.AI search
