@@ -42,7 +42,7 @@
     if (btn === open) return;
     tops.forEach((b) => b.setAttribute('aria-expanded', String(b === btn)));
     if (btn) box.querySelectorAll('.panel').forEach((p) => { p.hidden = p.id !== btn.getAttribute('aria-controls'); });
-    open = btn;
+    open = btn; box.scrollTop = 0; // a menu starts at its first link, also after a long one was scrolled
     fit();
     nav.classList.toggle('open', !!btn);
   };
@@ -75,7 +75,7 @@
   const burger = nav.querySelector('.burger'), drawer = nav.querySelector('.drawer');
   drawer.hidden = true; drawer.dataset.ready = '';
   // Everything the open drawer covers, skip link included, leaves the tab order until it closes.
-  let covered = [], frozen = root, overflow = '';
+  let covered = [], frozen = root, was = ['', ''];
   // The page is held still where the browser reads the window's own overflow: on the root if the page sets one there, else on the body.
   // Anywhere else it would make a scroller inside the page, and a sticky menu would leave the screen.
   const holder = () => {
@@ -91,10 +91,10 @@
       drop();
       covered = [];
       for (let el = nav; el !== document.body; el = el.parentElement) covered.push(...[...el.parentElement.children].filter((s) => s !== el && !s.inert));
-      frozen = holder(); overflow = frozen.style.overflow;
+      frozen = holder(); was = [frozen.style.overflowX, frozen.style.overflowY];
     }
     drawer.hidden = !on; covered.forEach((el) => { el.inert = on; }); burger.setAttribute('aria-expanded', String(on));
-    frozen.style.overflow = on ? 'hidden' : overflow;
+    [frozen.style.overflowX, frozen.style.overflowY] = on ? ['hidden', 'hidden'] : was;
   };
   burger.addEventListener('click', () => setDrawer(drawer.hidden));
   // A link to a section of this page loads nothing, so the menu lets go of the page itself.

@@ -125,7 +125,8 @@ const mark = (/** @type {string} */ name) => `<i data-mark="${name}"></i>`;
  * @param {FootColumn[]} [options.shared] Other columns, for a company that is not WRLD Tech Co.
  * @param {typeof socials} [options.profiles]
  */
-export function footer({ site, sub, line, contact, end, here, status, shared = columns, profiles = socials }) {
+export function footer({ site: address, sub, line, contact, end, here, status, shared = columns, profiles = socials }) {
+  const site = address.replace(/\/$/, '');
   const at = (/** @type {string} */ href) => esc(href === site ? '/' : href.startsWith(`${site}/`) ? href.slice(site.length) : href);
   const word = status ? ` <span class="ft-state" data-tone="${status.tone}">${esc(status.text)}</span>` : '';
 

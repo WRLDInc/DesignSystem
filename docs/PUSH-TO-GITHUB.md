@@ -36,20 +36,20 @@ Once pushed:
 
 - **Default branch:** `main`.
 - **Branch protection on `main`:** require PR review (at minimum: Ridgeway approval on any file in `brand/`, `tokens/`, `assets/logos/`).
-- **Visibility:** start Private. Flip to Public if and when the system becomes an external reference — e.g., hosted at `wrld.host/brand`.
-- **Homepage URL:** `https://wrld.host/brand` (once the styleguide is deployed) or `https://baseline.is/brand/wrld` as an interim.
+- **Visibility:** public. Nothing private goes in this repo.
+- **Homepage URL:** `https://wrld.design`.
 - **Topics:** `design-system`, `brand-guidelines`, `wrld`, `tokens`, `msp`.
 
 ## Deploying the styleguide
 
-The menu, search and footer are shared with the rest of wrld.design and go in at build time, so deploy the built site and not the `styleguide/` folder. `npm run build` writes it to `dist/`, with the styleguide at `/styleguide/`. Its links start at `/`, so it needs the root of a host, not a folder under one. It is static, so any of these work:
+The styleguide is part of wrld.design, at https://wrld.design/styleguide/. The site is the Cloudflare Worker `wrlddesign`:
+every push to `main` runs `npm run build` and deploys `dist/`, and a pull request gets a preview address. There is nothing
+to upload by hand.
 
-- **Quick (private):** serve over your VPC — `npm run styleguide` (it builds, then serves `dist/` on port 4747) on a dev host and bind behind Tailscale / VPC-only.
-- **GitHub Pages (public):** Settings → Pages → GitHub Actions, building with `npm run build` and uploading `dist`.
-- **Cloudflare Pages / Netlify:** connect the repo, build command `npm run build`, output dir `dist`.
-- **wrld.host/brand (canonical):** copy the contents of `dist/` into the cPanel document root.
-
-Recommendation: **dev-host behind VPC first**, promote to a public `wrld.host/brand` URL once content is reviewed and you're ready for partners to see it.
+- **Locally:** `npm run styleguide` builds the site and serves `dist/` on port 4747. The menu, search and footer go in at
+  build time, so the `styleguide/` folder on its own has none of them.
+- **On another host:** build with `npm run build` and serve the contents of `dist/` from the root of a domain. Its links start
+  at `/`, so it does not work from a subfolder.
 
 ## After the first push
 
