@@ -59,6 +59,7 @@ html:has(.k27.k27){scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 .k27.k27 .nl b{display:block;font-weight:500;font-size:16px;line-height:1.35}
 .k27.k27 .nl small{display:block;color:var(--mut);font-size:14px;line-height:1.4;margin-top:2px}
 .k27.k27 .nl-i{margin-top:1px;transition:color .15s}
+.k27.k27 .nl-i .ico{width:20px;height:20px}
 .k27.k27 .nl:hover .nl-i{color:var(--link)}
 .k27.k27 .drawer{position:absolute;inset-inline:0;top:100%;height:calc(100dvh - 100% - var(--drop,0px));background:var(--bg);overflow:auto;overscroll-behavior:contain;padding:8px 24px 32px;border-top:1px solid var(--line)}
 .k27.k27 .drawer summary,.k27.k27 .dtop{display:flex;justify-content:space-between;align-items:center;min-height:60px;font:600 20px/1 Montserrat,Arial,sans-serif;border-bottom:1px solid var(--line);cursor:pointer;list-style:none}

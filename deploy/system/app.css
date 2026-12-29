@@ -324,21 +324,15 @@ ul.links a:hover { color: var(--accent-primary); }
 
 /* ---------- responsive ---------- */
 @media (max-width: 860px) {
-  /* One column: the section list goes, and the filter stays in view, tucked under the notch so no text shows between them. */
+  /* One column: the section list goes, and the filter scrolls away with the page, so nothing shows behind the notch. */
   .shell { display: block; }
   .sidenav {
-    position: sticky;
-    top: calc(var(--header-h) - 12px);
-    z-index: 10; /* below the menu and its drawer */
-    margin: 0 calc(var(--wrld-space-6, 24px) * -1);
-    padding: calc(var(--wrld-space-3, 12px) + 12px) var(--wrld-space-6, 24px) var(--wrld-space-3, 12px);
-    background: var(--bg);
-    border-bottom: 1px solid var(--border);
+    padding: calc(var(--wrld-space-3, 12px) + 12px) 0 var(--wrld-space-3, 12px);
   }
   .sidenav-inner { position: static; max-height: none; }
   .sidenav nav { display: none; }
   #search { margin: 0; font-size: 16px; } /* 16px: iOS zooms the page into anything smaller */
-  .ds-section, .anchor-alias { scroll-margin-top: calc(var(--header-h) + 86px); }
+  .ds-section, .anchor-alias { scroll-margin-top: calc(var(--header-h) + 24px); }
   .modal-body { grid-template-columns: 1fr; }
   .modal-col-narrow { border-left: none; border-top: 1px solid var(--border); padding-left: 0; padding-top: 16px; }
 }

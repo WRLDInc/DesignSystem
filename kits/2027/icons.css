@@ -1,0 +1,384 @@
+/* WRLD 2027 kit: how the icons in icons.json move, on hover and on keyboard focus of the link, button, summary or [data-la-trigger] around them.
+   Icons and motion: lucide-animated by pqoqubbw, MIT, https://lucide-animated.com, ported from React to CSS. Generated file, see README.md. */
+:root {
+	--la-ease-tween: cubic-bezier(0.25, 0.1, 0.35, 1);
+	--la-spring-50-10: linear(0, 0.041, 0.142, 0.272, 0.413, 0.549, 0.671, 0.775, 0.86, 0.925, 0.973, 1.006, 1.027, 1.039, 1.043, 1.042, 1.039, 1.034, 1.028, 1.022, 1.016, 1.011, 1.007, 1.004, 1);
+	--la-spring-60-10: linear(0, 0.073, 0.24, 0.438, 0.629, 0.79, 0.912, 0.994, 1.043, 1.066, 1.07, 1.063, 1.051, 1.037, 1.024, 1.013, 1.005, 1, 0.997, 0.995, 0.995, 0.996, 0.997, 0.998, 1);
+	--la-spring-80-13: linear(0, 0.043, 0.146, 0.28, 0.421, 0.557, 0.678, 0.78, 0.862, 0.924, 0.97, 1.001, 1.021, 1.031, 1.036, 1.035, 1.033, 1.028, 1.023, 1.018, 1.013, 1.009, 1.006, 1.004, 1);
+	--la-spring-100-14: linear(0, 0.065, 0.213, 0.392, 0.567, 0.719, 0.839, 0.928, 0.987, 1.023, 1.041, 1.046, 1.044, 1.037, 1.029, 1.021, 1.014, 1.008, 1.004, 1.001, 0.999, 0.998, 0.998, 0.998, 1);
+	--la-spring-120-15: linear(0, 0.07, 0.228, 0.416, 0.598, 0.752, 0.872, 0.957, 1.01, 1.039, 1.051, 1.051, 1.045, 1.035, 1.026, 1.017, 1.01, 1.004, 1.001, 0.999, 0.998, 0.997, 0.997, 0.998, 1);
+	--la-spring-150-15: linear(0, 0.078, 0.257, 0.468, 0.669, 0.835, 0.956, 1.033, 1.074, 1.088, 1.083, 1.068, 1.05, 1.032, 1.017, 1.005, 0.998, 0.994, 0.992, 0.993, 0.994, 0.995, 0.997, 0.998, 1);
+	--la-spring-160-17: linear(0, 0.073, 0.239, 0.434, 0.621, 0.778, 0.896, 0.977, 1.026, 1.051, 1.058, 1.054, 1.045, 1.033, 1.023, 1.013, 1.006, 1.002, 0.999, 0.997, 0.997, 0.997, 0.997, 0.998, 1);
+	--la-spring-250-25: linear(0, 0.054, 0.178, 0.329, 0.481, 0.618, 0.733, 0.824, 0.893, 0.942, 0.976, 0.997, 1.009, 1.015, 1.017, 1.017, 1.015, 1.012, 1.009, 1.007, 1.005, 1.003, 1.002, 1.001, 1);
+	--la-spring-260-20: linear(0, 0.079, 0.258, 0.47, 0.67, 0.835, 0.954, 1.03, 1.07, 1.083, 1.079, 1.065, 1.047, 1.03, 1.016, 1.005, 0.998, 0.995, 0.993, 0.993, 0.994, 0.996, 0.997, 0.998, 1);
+	--la-spring-300-20: linear(0, 0.079, 0.26, 0.478, 0.686, 0.857, 0.982, 1.061, 1.099, 1.108, 1.098, 1.078, 1.054, 1.032, 1.014, 1.001, 0.993, 0.989, 0.988, 0.99, 0.992, 0.994, 0.997, 0.999, 1);
+	--la-spring-550-30: linear(0, 0.08, 0.259, 0.469, 0.666, 0.827, 0.944, 1.018, 1.058, 1.073, 1.07, 1.059, 1.043, 1.028, 1.016, 1.006, 1, 0.996, 0.995, 0.995, 0.995, 0.996, 0.998, 0.999, 1);
+}
+:where(.la) {
+	fill: none;
+	stroke: currentColor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.la {
+	overflow: visible;
+}
+.la :is([class^='la-'], [class*=' la-']) {
+	transform-box: fill-box;
+	transform-origin: center;
+}
+.la .la-ticket-tear {
+	transform-box: view-box;
+	transform-origin: 13px 12px;
+}
+.la-send-trail {
+	opacity: 0;
+	translate: -3px 3px;
+}
+[aria-expanded='true'] .la-menu .la-menu-top {
+	translate: 0 6px;
+	rotate: 45deg;
+}
+[aria-expanded='true'] .la-menu .la-menu-mid {
+	opacity: 0;
+}
+[aria-expanded='true'] .la-menu .la-menu-low {
+	translate: 0 -6px;
+	rotate: -45deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+	@keyframes la-draw {
+		from { stroke-dasharray: 0 1; }
+		to { stroke-dasharray: 1 1; }
+	}
+	@keyframes la-draw-rev {
+		from { stroke-dasharray: 0 1; stroke-dashoffset: -1; }
+		to { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+	}
+	@keyframes la-fade-in {
+		from { opacity: 0; }
+		to { opacity: 1; }
+	}
+	@keyframes la-pop {
+		from { scale: 0.5; }
+		to { scale: 1; }
+	}
+	.la-badge-percent-badge { transition: rotate 1.3s var(--la-spring-60-10); }
+	.la-cloud-cog-cog { transition: rotate 1.05s var(--la-spring-50-10); }
+	.la-code-left,
+	.la-code-right,
+	.la :is(.la-corner-tl, .la-corner-tr, .la-corner-bl, .la-corner-br) { transition: translate 0.55s var(--la-spring-250-25); }
+	.la-compass-needle { transition: rotate 0.9s var(--la-spring-120-15); }
+	.la-cart { transition: scale 0.2s var(--la-ease-tween); }
+	.la-file-text { transition: scale 0.3s ease-out; }
+	.la-gauge-needle { transition: translate 0.8s var(--la-spring-160-17), rotate 0.8s var(--la-spring-160-17); }
+	.la-lock-shackle { stroke-dasharray: 1 1; transition: stroke-dasharray 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+	.la-menu :is(.la-menu-top, .la-menu-mid, .la-menu-low) { transition: translate 0.65s var(--la-spring-260-20), rotate 0.65s var(--la-spring-260-20), opacity 0.2s var(--la-ease-tween); }
+	.la-plus { transition: rotate 0.95s var(--la-spring-100-14); }
+	.la-send-plane { transition: translate 0.5s ease-in-out, scale 0.5s ease-in-out; }
+	.la-send-trail { transition: opacity 0.3s ease-in-out, translate 0.3s ease-in-out; }
+	.la-ticket-stub,
+	.la-ticket-tear { transition: translate 0.6s var(--la-spring-300-20), rotate 0.6s var(--la-spring-300-20); }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-badge-percent-badge,
+	[data-la-trigger]:focus-within .la-badge-percent-badge {
+		rotate: 180deg;
+		transition: rotate 0.85s var(--la-spring-80-13) 0.1s;
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-cloud-cog-cog,
+	[data-la-trigger]:focus-within .la-cloud-cog-cog { rotate: 180deg; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-code-left,
+	[data-la-trigger]:focus-within .la-code-left { translate: -2px 0; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-code-right,
+	[data-la-trigger]:focus-within .la-code-right { translate: 2px 0; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-compass-needle,
+	[data-la-trigger]:focus-within .la-compass-needle { rotate: 360deg; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-gauge-needle,
+	[data-la-trigger]:focus-within .la-gauge-needle {
+		translate: 0.5px 3px;
+		rotate: 72deg;
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-lock-shackle,
+	[data-la-trigger]:focus-within .la-lock-shackle { stroke-dasharray: 0.7 1; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-maximize .la-corner-tl,
+	[data-la-trigger]:focus-within .la-maximize .la-corner-tl { translate: -2px -2px; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-maximize .la-corner-tr,
+	[data-la-trigger]:focus-within .la-maximize .la-corner-tr { translate: 2px -2px; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-maximize .la-corner-bl,
+	[data-la-trigger]:focus-within .la-maximize .la-corner-bl { translate: -2px 2px; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-maximize .la-corner-br,
+	[data-la-trigger]:focus-within .la-maximize .la-corner-br { translate: 2px 2px; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-minimize .la-corner-tl,
+	[data-la-trigger]:focus-within .la-minimize .la-corner-tl { translate: 2px 2px; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-minimize .la-corner-tr,
+	[data-la-trigger]:focus-within .la-minimize .la-corner-tr { translate: -2px 2px; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-minimize .la-corner-bl,
+	[data-la-trigger]:focus-within .la-minimize .la-corner-bl { translate: 2px -2px; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-minimize .la-corner-br,
+	[data-la-trigger]:focus-within .la-minimize .la-corner-br { translate: -2px -2px; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-plus,
+	[data-la-trigger]:focus-within .la-plus { rotate: 180deg; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-send-plane,
+	[data-la-trigger]:focus-within .la-send-plane {
+		translate: 3px -3px;
+		scale: 0.8;
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-send-trail,
+	[data-la-trigger]:focus-within .la-send-trail {
+		opacity: 1;
+		translate: 0 0;
+		transition: opacity 0.55s ease-in-out 0.1s, translate 0.55s ease-in-out 0.1s;
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-ticket-stub,
+	[data-la-trigger]:focus-within .la-ticket-stub { translate: -3px 0; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-ticket-tear,
+	[data-la-trigger]:focus-within .la-ticket-tear {
+		translate: 3px 0;
+		rotate: 4deg;
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-activity-line,
+	[data-la-trigger]:focus-within .la-activity-line { animation: la-draw-rev 0.6s linear, la-fade-in 0.1s linear; }
+	@keyframes la-arrow-shaft {
+		50% { stroke-dasharray: 0.643 1; }
+	}
+	@keyframes la-arrow-head {
+		50% { translate: -3px 0; }
+	}
+	.la-arrow-right-shaft { stroke-dasharray: 1 1; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-arrow-right-shaft,
+	[data-la-trigger]:focus-within .la-arrow-right-shaft { animation: la-arrow-shaft 0.4s ease-in-out; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-arrow-right-head,
+	[data-la-trigger]:focus-within .la-arrow-right-head { animation: la-arrow-head 0.4s ease-in-out; }
+	@keyframes la-book-rock {
+		20% { rotate: -8deg; }
+		50% { rotate: 8deg; }
+		80% { rotate: -8deg; }
+	}
+	@keyframes la-book-lift {
+		50% { scale: 1.04; translate: 0 -2px; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-book-text,
+	[data-la-trigger]:focus-within .la-book-text { animation: la-book-rock 0.6s ease-in-out, la-book-lift 0.6s ease-in-out; }
+	@keyframes la-dim {
+		50% { opacity: 0.3; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-calendar-dot,
+	[data-la-trigger]:focus-within .la-calendar-dot { animation: la-dim 0.4s ease-in-out calc(var(--la-i) * 0.1s); }
+	@keyframes la-hop {
+		50% { translate: 0 -5px; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-cart,
+	[data-la-trigger]:focus-within .la-cart {
+		scale: 1.1;
+		transition: scale 0.3s ease-in-out;
+		animation: la-hop 0.4s ease-in-out 0.1s 2;
+	}
+	@keyframes la-nudge-down {
+		40% { translate: 0 2px; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-chevron-down-v,
+	[data-la-trigger]:focus-within .la-chevron-down-v { animation: la-nudge-down 0.5s ease-in-out; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-dollar-s,
+	[data-la-trigger]:focus-within .la-dollar-s { animation: la-draw 0.6s ease-in-out, la-fade-in 0.1s linear; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-dollar-bar,
+	[data-la-trigger]:focus-within .la-dollar-bar { animation: la-draw-rev 0.4s ease-in-out 0.5s backwards, la-fade-in 0.1s linear 0.5s backwards; }
+	@keyframes la-wag {
+		25% { rotate: -10deg; }
+		50% { rotate: 10deg; }
+		75% { rotate: -10deg; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-circle-help-mark,
+	[data-la-trigger]:focus-within .la-circle-help-mark { animation: la-wag 0.5s ease-in-out; }
+	@keyframes la-pin-v {
+		50% { scale: 1 1.5; opacity: 0.8; }
+	}
+	@keyframes la-pin-h {
+		50% { scale: 1.5 1; opacity: 0.8; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-cpu-v,
+	[data-la-trigger]:focus-within .la-cpu-v { animation: la-pin-v 0.5s ease-in-out 2; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-cpu-h,
+	[data-la-trigger]:focus-within .la-cpu-h { animation: la-pin-h 0.5s ease-in-out 2; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-earth-rim,
+	[data-la-trigger]:focus-within .la-earth-rim { animation: la-draw 0.3s ease-in-out 0.1s backwards, la-fade-in 0.3s ease-in-out 0.15s backwards; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-earth-land,
+	[data-la-trigger]:focus-within .la-earth-land { animation: la-draw-rev 0.7s ease-in-out 0.5s backwards, la-fade-in 0.7s ease-in-out 0.5s backwards; }
+	@keyframes la-retype {
+		50% { stroke-dasharray: 0 1; }
+	}
+	.la-file-text-line { stroke-dasharray: 1 1; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-file-text,
+	[data-la-trigger]:focus-within .la-file-text { scale: 1.05; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-file-text-line,
+	[data-la-trigger]:focus-within .la-file-text-line { animation: la-retype 0.7s ease-in-out calc(0.3s + var(--la-i) * 0.2s); }
+	@keyframes la-coin-drop {
+		from { translate: 0 -20px; }
+		to { translate: 0 0; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-hand-coins-coin,
+	[data-la-trigger]:focus-within .la-hand-coins-coin {
+		animation: la-coin-drop 0.85s var(--la-spring-150-15) calc(var(--la-i) * 0.15s) backwards,
+			la-fade-in 0.2s linear calc(var(--la-i) * 0.15s) backwards;
+	}
+	@keyframes la-layers-mid {
+		0% { translate: 0 0; animation-timing-function: var(--la-spring-100-14); }
+		50% { translate: 0 -5px; animation-timing-function: var(--la-spring-100-14); }
+		100% { translate: 0 0; }
+	}
+	@keyframes la-layers-low {
+		0% { translate: 0 0; animation-timing-function: var(--la-spring-100-14); }
+		50% { translate: 0 -9px; animation-timing-function: var(--la-spring-100-14); }
+		100% { translate: 0 0; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-layers-mid,
+	[data-la-trigger]:focus-within .la-layers-mid { animation: la-layers-mid 1.9s; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-layers-low,
+	[data-la-trigger]:focus-within .la-layers-low { animation: la-layers-low 1.9s; }
+	@keyframes la-lock-jiggle {
+		0% { rotate: -3deg; scale: 0.95; }
+		33% { rotate: 1deg; scale: 1.05; }
+		66% { rotate: -2deg; scale: 0.98; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-lock,
+	[data-la-trigger]:focus-within .la-lock { animation: la-lock-jiggle 1s cubic-bezier(0.4, 0, 0.2, 1); }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-monitor-check .la-check,
+	[data-la-trigger]:focus-within .la-monitor-check .la-check { animation: la-draw 0.4s ease-in-out, la-fade-in 0.4s ease-in-out; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-check-pop,
+	[data-la-trigger]:focus-within .la-check-pop { animation: la-draw 0.4s ease-in-out, la-fade-in 0.1s linear, la-pop 0.4s ease-in-out; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-plus-v,
+	[data-la-trigger]:focus-within .la-plus-v { animation: la-draw 0.4s ease-in-out, la-fade-in 0.4s ease-in-out; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-plus-h,
+	[data-la-trigger]:focus-within .la-plus-h { animation: la-draw 0.4s ease-in-out 0.2s backwards, la-fade-in 0.4s ease-in-out 0.2s backwards; }
+	@keyframes la-moon-rock {
+		20% { rotate: -10deg; }
+		40% { rotate: 10deg; }
+		60% { rotate: -5deg; }
+		80% { rotate: 5deg; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-moon,
+	[data-la-trigger]:focus-within .la-moon { animation: la-moon-rock 1.2s ease-in-out; }
+	@keyframes la-pause-left {
+		20% { translate: 0 2px; }
+		50%, 100% { translate: 0 0; }
+	}
+	@keyframes la-pause-right {
+		0%, 20% { translate: 0 0; }
+		50% { translate: 0 2px; }
+	}
+	@keyframes la-play-nudge {
+		20% { translate: -1px 0; rotate: -10deg; }
+		50% { translate: 2px 0; rotate: 0deg; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-pause-left,
+	[data-la-trigger]:focus-within .la-pause-left { animation: la-pause-left 0.5s ease-in-out; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-pause-right,
+	[data-la-trigger]:focus-within .la-pause-right { animation: la-pause-right 0.5s ease-in-out; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-play-arrow,
+	[data-la-trigger]:focus-within .la-play-arrow { animation: la-play-nudge 0.5s ease-in-out; }
+	@keyframes la-pen-tilt {
+		40% { rotate: 8deg; }
+		60% { rotate: -3deg; }
+		80% { rotate: 8deg; }
+	}
+	@keyframes la-pen-bob {
+		25% { translate: 0 2px; }
+		50% { translate: 0 0; }
+		75% { translate: 0 -1px; }
+	}
+	@keyframes la-pen-line {
+		0% { stroke-dasharray: 0 1; stroke-dashoffset: 0; }
+		50% { stroke-dasharray: 0 1; stroke-dashoffset: -1; }
+		100% { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-pen-tool,
+	[data-la-trigger]:focus-within .la-pen-tool { animation: la-pen-tilt 1s ease-in-out, la-pen-bob 1s ease-in-out; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-pen-tool-line,
+	[data-la-trigger]:focus-within .la-pen-tool-line { animation: la-pen-line 0.8s ease-in-out, la-fade-in 0.8s ease-in-out; }
+	@keyframes la-ring {
+		0% { rotate: 10deg; }
+		25% { rotate: 20deg; }
+		50% { rotate: -10deg; }
+		75% { rotate: 10deg; }
+		100% { rotate: 0deg; }
+	}
+	@keyframes la-ring-swell {
+		50% { scale: 1.1; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-phone,
+	[data-la-trigger]:focus-within .la-phone { animation: la-ring 0.9s ease-in-out, la-ring-swell 0.9s ease-in-out; }
+	@keyframes la-hunt {
+		33% { translate: 0 -4px; }
+		66% { translate: -3px 0; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-search,
+	[data-la-trigger]:focus-within .la-search { animation: la-hunt 1s ease-in-out; }
+	@keyframes la-server-top {
+		35%, 65% { translate: 0 12px; }
+	}
+	@keyframes la-server-low {
+		35%, 65% { translate: 0 -12px; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-server-top,
+	[data-la-trigger]:focus-within .la-server-top { animation: la-server-top 0.9s ease-in-out 2; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-server-low,
+	[data-la-trigger]:focus-within .la-server-low { animation: la-server-low 0.9s ease-in-out 2; }
+	@keyframes la-sparkle-bob {
+		33% { translate: 0 -1px; }
+		66% { translate: 0 0; }
+	}
+	@keyframes la-glint {
+		0% { opacity: 0; }
+		16.7% { opacity: 1; }
+		33.3%, 83.3% { opacity: 0; }
+		100% { opacity: 1; }
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-sparkles-star,
+	[data-la-trigger]:focus-within .la-sparkles-star {
+		fill: currentColor;
+		animation: la-sparkle-bob 1s ease-in-out;
+	}
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-sparkles-glint,
+	[data-la-trigger]:focus-within .la-sparkles-glint { animation: la-glint 2s ease-in-out 1s; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-sun-ray,
+	[data-la-trigger]:focus-within .la-sun-ray { animation: la-fade-in 0.3s ease-out calc(var(--la-i) * 0.1s) backwards; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-user-head,
+	[data-la-trigger]:focus-within .la-user-head { animation: la-draw-rev 0.3s var(--la-ease-tween), la-pop 0.45s var(--la-spring-550-30); }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-user-body,
+	[data-la-trigger]:focus-within .la-user-body { animation: la-draw-rev 0.4s var(--la-ease-tween) 0.2s backwards, la-fade-in 0.4s var(--la-ease-tween) 0.2s backwards; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-wp-w,
+	[data-la-trigger]:focus-within .la-wp-w { animation: la-draw 0.6s ease-in-out, la-fade-in 0.1s linear; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-x-a,
+	[data-la-trigger]:focus-within .la-x-a { animation: la-draw 0.3s var(--la-ease-tween), la-fade-in 0.3s var(--la-ease-tween); }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-x-b,
+	[data-la-trigger]:focus-within .la-x-b { animation: la-draw 0.3s var(--la-ease-tween) 0.2s backwards, la-fade-in 0.3s var(--la-ease-tween) 0.2s backwards; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-zap-bolt,
+	[data-la-trigger]:focus-within .la-zap-bolt { animation: la-draw 0.6s ease-in-out, la-fade-in 0.1s linear; }
+}
+@media (prefers-reduced-motion: no-preference) {
+	@keyframes la-arrow-up-head { 50% { translate: 0 3px; } }
+	@keyframes la-arrow-up-shaft { 50% { stroke-dasharray: 0.643 1; } }
+	@keyframes la-flask-rock { 17% { rotate: 5deg; } 33% { rotate: -5deg; } 50% { rotate: 3deg; } 67% { rotate: -3deg; } }
+	@keyframes la-message-wag { 33% { rotate: -7deg; } 67% { rotate: 7deg; } }
+	@keyframes la-undo-head { 50% { translate: 2.1px -1.4px; rotate: 12deg; } }
+	@keyframes la-undo-line { 50% { stroke-dasharray: 0.8 1; } }
+	.la-arrow-up-shaft, .la-undo-line { stroke-dasharray: 1 1; }
+	.la-message-circle, .la-message-square { transition: scale 0.4s var(--la-spring-300-20); }
+	.la-rotate-ccw { transition: rotate 0.55s var(--la-spring-250-25); }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-arrow-up-head,
+	[data-la-trigger]:focus-within .la-arrow-up-head { animation: la-arrow-up-head 0.4s ease-in-out; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-arrow-up-shaft,
+	[data-la-trigger]:focus-within .la-arrow-up-shaft { animation: la-arrow-up-shaft 0.4s ease-in-out; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-flask-liquid,
+	[data-la-trigger]:focus-within .la-flask-liquid { animation: la-flask-rock 0.8s linear; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) :is(.la-message-circle, .la-message-square),
+	[data-la-trigger]:focus-within :is(.la-message-circle, .la-message-square) { scale: 1.05; animation: la-message-wag 0.5s ease-in-out; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-network-line,
+	[data-la-trigger]:focus-within .la-network-line { animation: la-draw 0.4s ease-in-out 0.2s backwards, la-fade-in 0.4s ease-in-out 0.2s backwards; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-rotate-ccw,
+	[data-la-trigger]:focus-within .la-rotate-ccw { rotate: -50deg; }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-undo-head,
+	[data-la-trigger]:focus-within .la-undo-head { animation: la-undo-head 0.6s var(--la-ease-tween); }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-undo-line,
+	[data-la-trigger]:focus-within .la-undo-line { animation: la-undo-line 0.6s var(--la-ease-tween); }
+	:is(a, button, summary, [data-la-trigger]):is(:hover, :focus-visible) .la-user-check-mark,
+	[data-la-trigger]:focus-within .la-user-check-mark { animation: la-draw 0.4s ease-in-out, la-fade-in 0.4s ease-in-out; }
+}

@@ -6,6 +6,11 @@ All notable changes to the WRLD Design System are documented here. This project 
 
 ### Changed
 
+- **Icons move again.** The 2027 kit's icons are the animated set from lucide-animated, shapes and motion, in place of
+  still Lucide outlines. `kits/2027/icons.css` is new and goes on every page that shows a kit icon; the Astro `Icon` takes
+  a `class`. The menu, the search dialog, the homepage and the swipe deck here use them (`docs/KIT_2027.md`, "Icons").
+- **Nothing behind the notch on `/system/`.** On a phone the filter field used to stay under the menu as a second bar. It
+  now scrolls away with the page.
 - **The swipe deck has the site's menu and footer.** `/tinder/` had a header, a theme button and a footer of its own. It now
   takes the shared ones from `partials/`, like `/system/` and `/styleguide/`, with site search and the theme button in the
   menu. Swipe, Library and Taste sit in a row under it. Arrow keys no longer answer a card while the search dialog is open.
