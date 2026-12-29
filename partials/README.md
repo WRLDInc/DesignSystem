@@ -12,7 +12,7 @@ every WRLD site, so those links are in `kits/2027/footer.mjs`: change one there 
 
 `scripts/build_site.mjs` puts them where a page has these markers, and stops when one is missing:
 
-| Marker | Home page | `/system/` and `/styleguide/` |
+| Marker | Home page | `/system/`, `/styleguide/` and `/tinder/` |
 | --- | --- | --- |
 | `<!--SITE_HEAD-->` | not used | before `</head>` |
 | `<!--SITE_HEADER-->` | inside the page's `.k27` wrapper | first in `<body>` |

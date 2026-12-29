@@ -350,7 +350,7 @@ html:has(.k27.k27){scroll-behavior:auto}
 .k27.k27 .notch::before{height:60px}
 .k27.k27 .notch .nav-end{gap:8px}
 .k27.k27 .notch .nav-end>.btn{display:inline-flex}
-:root .k27.k27 .nav.notch .drawer{display:block;inset-inline:12px;top:64px;height:auto;max-height:calc(100dvh - 76px - var(--drop,0px));background:var(--nk);color:#fafafa;border:0;padding:6px 18px 18px;--fg:#fafafa;--mut:#a1a1aa;--line:#27272a;--band:var(--nk3);--link:#4da9f7;--bg:var(--nk);box-shadow:0 24px 48px rgb(0 0 0/.3)}
+:root .k27.k27 .nav.notch .drawer{display:block;inset-inline:12px;top:64px;height:auto;margin:0;max-height:calc(100dvh - 76px - var(--drop,0px));background:var(--nk);color:#fafafa;border:0;padding:6px 18px 18px;--fg:#fafafa;--mut:#a1a1aa;--line:#27272a;--band:var(--nk3);--link:#4da9f7;--bg:var(--nk);box-shadow:0 24px 48px rgb(0 0 0/.3)}
 :root .k27.k27 .nav.notch .drawer[hidden]{display:none}
 .k27.k27 .notch .drawer summary,.k27.k27 .notch .dtop{min-height:54px;font-size:18px;border-color:var(--nk3)}
 .k27.k27 .notch .drawer details[open]{border-color:var(--nk3)}

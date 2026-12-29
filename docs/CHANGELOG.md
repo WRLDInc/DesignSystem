@@ -6,6 +6,12 @@ All notable changes to the WRLD Design System are documented here. This project 
 
 ### Changed
 
+- **The swipe deck has the site's menu and footer.** `/tinder/` had a header, a theme button and a footer of its own. It now
+  takes the shared ones from `partials/`, like `/system/` and `/styleguide/`, with site search and the theme button in the
+  menu. Swipe, Library and Taste sit in a row under it. Arrow keys no longer answer a card while the search dialog is open.
+- **One phone menu everywhere.** The menu that opens on a phone was 40px narrower on pages that load `kit.css` than on the
+  rest; it is now the same width on all of them. Its button says "Talk to us", like the one in the bar, and the styleguide's
+  density setting no longer resizes that button.
 - **Brand casing and entity map.** Every brand descriptor is now capitalized in displayed text (`WRLD.Tech`, `WRLD.Host`,
   `WRLD.Design`); URLs, email addresses, DNS records, package names and code stay lowercase. The entity map gains WRLD.Tel
   and WRLD.Dev, the VoIP front door moves to WRLD.Tel, and WRLD.Systems is gone. The EIN and DUNS are out of `README.md` and

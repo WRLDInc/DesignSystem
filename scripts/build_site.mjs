@@ -190,6 +190,7 @@ const SHELL_PAGES = [
   { file: 'index.html', path: '/', inner: false },
   { file: join('system', 'index.html'), path: '/system/', inner: true },
   { file: join('styleguide', 'index.html'), path: '/styleguide/', inner: true },
+  { file: join('tinder', 'index.html'), path: '/tinder/', inner: true },
 ];
 if (!SHELL.header.includes('{{place}}')) {
   console.error('Build failed — partials/header.html lost its {{place}} slot (the class that keeps the menu in view).');

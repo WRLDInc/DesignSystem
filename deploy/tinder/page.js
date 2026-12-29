@@ -89,24 +89,15 @@
     });
   }
 
-  // ---- theme ---------------------------------------------------------------
-  $('[data-theme-toggle]').addEventListener('click', function () {
-    var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = next;
-    store.set('wrld-theme', next);
-    var meta = $('meta[name=theme-color]');
-    if (meta) meta.content = next === 'dark' ? '#0a0a0a' : '#ffffff';
-  });
-
   // ---- views ---------------------------------------------------------------
   function show(view) {
-    $$('.tab').forEach(function (tab) { tab.setAttribute('aria-pressed', String(tab.dataset.view === view)); });
+    $$('.view-tab').forEach(function (tab) { tab.setAttribute('aria-pressed', String(tab.dataset.view === view)); });
     $$('[data-panel]').forEach(function (panel) { panel.hidden = panel.dataset.panel !== view; });
     if (view === 'library') loadLibrary(false);
     if (view === 'taste') loadTaste();
   }
-  $$('.tab').forEach(function (tab) { tab.addEventListener('click', function () { show(tab.dataset.view); }); });
-  var currentView = function () { var t = $('.tab[aria-pressed="true"]'); return t ? t.dataset.view : 'swipe'; };
+  $$('.view-tab').forEach(function (tab) { tab.addEventListener('click', function () { show(tab.dataset.view); }); });
+  var currentView = function () { var t = $('.view-tab[aria-pressed="true"]'); return t ? t.dataset.view : 'swipe'; };
 
   // ---- sign-in ------------------------------------------------------------
   var signInCard = $('[data-sign-in]');
@@ -460,6 +451,8 @@
   document.addEventListener('keydown', function (event) {
     if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
     if (currentView() !== 'swipe') return;
+    // Typing or moving around in the site's search must never answer a card.
+    if ($('dialog[open]')) return;
     if (event.target.isContentEditable || (event.target.closest && event.target.closest('input, select, textarea, button, a'))) return;
     if (event.key === 'ArrowRight') { event.preventDefault(); decide('yes'); }
     else if (event.key === 'ArrowLeft') { event.preventDefault(); decide('no'); }
