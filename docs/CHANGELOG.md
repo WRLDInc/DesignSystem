@@ -4,6 +4,13 @@ All notable changes to the WRLD Design System are documented here. This project 
 
 ## [Unreleased]
 
+### Changed
+
+- **Brand casing and entity map.** Every brand descriptor is now capitalized in displayed text (`WRLD.Tech`, `WRLD.Host`,
+  `WRLD.Design`); URLs, email addresses, DNS records, package names and code stay lowercase. The entity map gains WRLD.Tel
+  and WRLD.Dev, the VoIP front door moves to WRLD.Tel, and WRLD.Systems is gone. The EIN and DUNS are out of `README.md` and
+  `brand/CLAUDE.md`. Matches Craft Brand Guide v2.3 (#2).
+
 ### Added
 
 - **The 2027 kit.** `kits/2027/` holds the pieces behind the new `/2027` pages on wrld.tech, WRLD.one, wrld.design and

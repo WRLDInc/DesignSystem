@@ -1,10 +1,10 @@
-# WRLD.design
+# WRLD.Design
 
-> The open design system behind every WRLD surface: tokens, type, components, brand rules and reference implementations for WRLD Tech Co. and its properties (wrld.tech, WRLD.host, WRLD.AI, WRLD.Services, WRLD.Support, WRLD.Press, WRLD.One). Served from the Cloudflare edge; source of truth is github.com/WRLDInc/DesignSystem.
+> The open design system behind every WRLD surface: tokens, type, components, brand rules and reference implementations for WRLD Tech Co. and its properties (WRLD.Tech, WRLD.Host, WRLD.AI, WRLD.Services, WRLD.Support, WRLD.Press, WRLD.Tel, WRLD.One). Served from the Cloudflare edge; source of truth is github.com/WRLDInc/DesignSystem.
 
 Everything here is public, read-only and CORS-open. No credentials are needed to read it. Content signals in /robots.txt allow search, ai-input and ai-train. Machine-readable discovery lives at /.well-known/api-catalog, and the OpenAPI description of the served files is /openapi.json.
 
-Non-negotiables when you build with it: surfaces stay monochrome and accents are interactive only; sentence case everywhere; no emoji as iconography (Lucide, 1.5px stroke); the starburst mark is never a circle or disc; `wrld.tech` and `wrld.design` are lowercase, `WRLD.AI`, `WRLD.host`, `WRLD.Services`, `WRLD.Support`, `WRLD.Press`, `WRLD.One` keep their casing.
+Non-negotiables when you build with it: surfaces stay monochrome and accents are interactive only; sentence case everywhere; no emoji as iconography (Lucide, 1.5px stroke); the starburst mark is never a circle or disc; in displayed text `WRLD` is uppercase and every descriptor is capitalized (`WRLD.Tech`, `WRLD.Host`, `WRLD.Design`, `WRLD.AI`), while URLs, email addresses, DNS records, package names and code stay lowercase.
 
 ## Start here
 

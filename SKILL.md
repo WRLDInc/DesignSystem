@@ -1,6 +1,6 @@
 ---
 name: wrld-design
-description: Use this skill to generate well-branded interfaces and assets for WRLD (the WRLD.Tech federation of brands — wrld.tech, WRLD.AI, WRLD.host, wrld.design, WRLD.Services, WRLD.Support, WRLD.Press, WRLD.One), either for production or throwaway prototypes/mocks/etc. Contains essential design guidelines, colors, type, fonts, assets, and UI kit components for prototyping.
+description: Use this skill to generate well-branded interfaces and assets for WRLD (the WRLD.Tech federation of brands — WRLD.Tech, WRLD.AI, WRLD.Host, WRLD.Design, WRLD.Services, WRLD.Support, WRLD.Press, WRLD.Tel, WRLD.One), either for production or throwaway prototypes/mocks/etc. Contains essential design guidelines, colors, type, fonts, assets, and UI kit components for prototyping.
 user-invocable: true
 ---
 
@@ -31,7 +31,7 @@ If the user invokes this skill without any other guidance, ask them what they wa
 
 ## Non-negotiables (do not skip)
 
-- **Sub-brand naming is sensitive.** `wrld.tech` and `wrld.design` are lowercase. `WRLD.AI`, `WRLD.host`, `WRLD.Services`, `WRLD.Support`, `WRLD.Press`, `WRLD.One` follow the casing shown. Never write "Wrld" or "wrld.AI". See README's Entity map.
+- **Sub-brand naming is sensitive.** In displayed text, `WRLD` is uppercase and every descriptor is capitalized: `WRLD.Tech`, `WRLD.Host`, `WRLD.One`, `WRLD.Design`, `WRLD.Dev`, `WRLD.AI`, `WRLD.Services`, `WRLD.Support`, `WRLD.Press`, `WRLD.Tel`. URLs, email addresses, DNS records, package names and code stay lowercase. Never write "Wrld", "wrld.AI" or "WRLD.tech". See README's Entity map.
 - **Accents are interactive, not decorative.** Surfaces stay monochrome. Color appears on hover, focus, status, and pressed states only. No gradient backgrounds.
 - **No emoji as iconography.** Use Lucide (CDN: `unpkg.com/lucide@latest`) at 1.5px stroke, monochrome, `currentColor`. Unicode arrows (→, ↗) are fine inline.
 - **Sentence case for everything** — UI labels, headings, buttons, slide titles. No Title Case, no ALL CAPS except for eyebrow microtype.
