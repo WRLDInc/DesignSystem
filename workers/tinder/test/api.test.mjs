@@ -591,14 +591,16 @@ test('deck tracking accepts IDs that are object prototype names', async () => {
   assert.deepEqual(order, [1, 2]);
 });
 
-test('keyboard shortcuts do not activate from controls or repeat', () => {
+test('keyboard shortcuts do not activate from controls, on repeat, or under an open dialog', () => {
   const page = readFileSync(join(HERE, '../../deploy/tinder/page.js'), 'utf8');
   const start = page.indexOf("  document.addEventListener('keydown'");
   const end = page.indexOf('  // ---- drag', start);
   assert.ok(start >= 0 && end > start);
   let keydown;
+  let dialog = null;
   const actions = [];
   runInNewContext(page.slice(start, end), {
+    $: (selector) => (selector === 'dialog[open]' ? dialog : null),
     document: { addEventListener: (_, listener) => { keydown = listener; } },
     currentView: () => 'swipe',
     decide: (vote) => actions.push(vote),
@@ -616,6 +618,10 @@ test('keyboard shortcuts do not activate from controls or repeat', () => {
   assert.equal(send('ArrowRight', false, true), false);
   assert.equal(send('z', false, true), false);
   assert.equal(send('z', false, false, true), false);
+  // The site's search is a dialog on this page: moving through its results must not answer a card.
+  dialog = {};
+  assert.equal(send('ArrowRight'), false);
+  assert.equal(send('z'), false);
   assert.deepEqual(actions, ['yes', 'undo']);
 });
 

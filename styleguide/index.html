@@ -1222,7 +1222,8 @@
       React.useEffect(() => {
         const pad = { compact: '6px 12px', regular: '10px 16px', comfy: '14px 20px' }[t.density];
         document.documentElement.style.setProperty('--wrld-density-pad', pad);
-        document.querySelectorAll('.btn').forEach(b => { b.style.padding = pad; });
+        // The page's samples only. The site's menu (.k27) has a button of its own.
+        document.querySelectorAll('.btn').forEach(b => { if (!b.closest('.k27')) b.style.padding = pad; });
       }, [t.density]);
 
       React.useEffect(() => {

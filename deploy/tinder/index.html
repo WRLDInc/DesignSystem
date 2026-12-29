@@ -8,8 +8,6 @@
 <!-- A working tool, not a published page: keep it out of search and out of the sitemap. -->
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://wrld.design/tinder/">
-<meta name="theme-color" content="#ffffff">
-<script>(function(){var t='auto';try{t=localStorage.getItem('wrld-theme')||t}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;if(t==='dark')document.querySelector('meta[name=theme-color]').content='#0a0a0a'})()</script>
 <link rel="icon" href="/logos/favicons/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/logos/favicons/favicon-32x32.png">
 <link rel="apple-touch-icon" href="/logos/favicons/apple-touch-icon.png">
@@ -18,26 +16,21 @@
 <link rel="stylesheet" href="/tokens/tokens.css">
 <link rel="stylesheet" href="/tinder/page.css">
 <script defer src="/tinder/page.js"></script>
+<!--SITE_HEAD-->
 </head>
 <body>
-<a class="skip" href="#main">Skip to the deck</a>
+<!--SITE_HEADER-->
 
-<header class="top">
-  <a class="lockup" href="/" aria-label="WRLD DESIGN home"><span class="mark" aria-hidden="true"></span><b>WRLD</b><small>DESIGN</small></a>
-  <nav class="tabs" aria-label="Views">
-    <button type="button" class="tab" data-view="swipe" aria-pressed="true">Swipe</button>
-    <button type="button" class="tab" data-view="library" aria-pressed="false">Library</button>
-    <button type="button" class="tab" data-view="taste" aria-pressed="false">Taste</button>
+<div class="views-bar">
+  <nav class="views" aria-label="Views">
+    <button type="button" class="view-tab" data-view="swipe" aria-pressed="true">Swipe</button>
+    <button type="button" class="view-tab" data-view="library" aria-pressed="false">Library</button>
+    <button type="button" class="view-tab" data-view="taste" aria-pressed="false">Taste</button>
   </nav>
-  <div class="top-end">
-    <span class="who" data-who hidden><b data-who-name></b> <a href="/cdn-cgi/access/logout?returnTo=https%3A%2F%2Fwrld.design%2Ftinder%2F" data-sign-out title="Signs you out of WRLD sign-in on this browser">Sign out</a></span>
-    <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark">
-      <svg class="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-    </button>
-  </div>
-</header>
+  <span class="who" data-who hidden><b data-who-name></b> <a href="/cdn-cgi/access/logout?returnTo=https%3A%2F%2Fwrld.design%2Ftinder%2F" data-sign-out title="Signs you out of WRLD sign-in on this browser">Sign out</a></span>
+</div>
 
-<main id="main">
+<main id="main" tabindex="-1">
 
   <!-- Swipe ------------------------------------------------------------- -->
   <section class="view swipe" data-panel="swipe" aria-labelledby="swipe-h">
@@ -47,7 +40,7 @@
     </div>
 
     <!-- Signing in is a plain link, not a form: Cloudflare Access shows the WRLD sign-in page and sends
-         the person back here. Nothing is typed into this page, so the site-wide HubSpot embed has no form to collect. -->
+         the person back here. The only box to type in is the site's search, so the site-wide HubSpot embed has no form to collect. -->
     <div class="sign-in" data-sign-in role="group" aria-labelledby="sign-in-h" hidden>
       <h2 id="sign-in-h">Sign in to vote</h2>
       <p>Anyone can look through the deck. Saving a yes or no takes a WRLD sign-in, so every answer belongs to a real person.</p>
@@ -120,10 +113,13 @@
 
 </main>
 
-<footer class="foot">
+<div class="credit">
   <p>Previews and designs belong to their authors and are shown from <a href="https://21st.dev" rel="noopener noreferrer">21st.dev</a>. Each card links to its source.</p>
-</footer>
+</div>
+
+<!--SITE_FOOTER-->
 
 <div class="sr" aria-live="assertive" data-announce></div>
+<!--SITE_SEARCH-->
 </body>
 </html>
