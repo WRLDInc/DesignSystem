@@ -24,7 +24,7 @@ accessibility notes, is in [`docs/KIT_2027.md`](../../docs/KIT_2027.md).
 | --- | --- |
 | `motion.js` | Any `[data-motion-toggle]` button. Every other script asks it before moving. |
 | `foot.js` | In the footer: the live word beside "System status", and the bug form where the WRLD Help widget is on the page. |
-| `nav.js` | The menu panels, the phone drawer and the `.theme` button that switches light and dark. |
+| `nav.js` | The menu panels, the notch that gathers the whole menu once the page scrolls, the phone drawer and the `.theme` button that switches light and dark. |
 | `pixel.js` | `<canvas data-pixels>`: the dot field, the printed light hero, a mark drawn in dots, the falling chevrons. |
 | `earth-data.js`, `earth.js` | `<canvas data-earth>` and the map key buttons, `[data-lit]`. |
 | `dia.js` | `[data-dia]`: phrases that take turns, each with one sweep of color. |
