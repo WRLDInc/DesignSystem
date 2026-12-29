@@ -486,6 +486,19 @@ const REF_RE =
 const isExternal = (u) =>
   /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(u) || u.startsWith('#') || u.startsWith('{{');
 
+/**
+ * Paths on wrld.design that are answered by ANOTHER Worker, not by a file in
+ * dist/. A route on a hostname runs before the Custom Domain Worker on the
+ * same hostname, so these never reach the asset layer and no file should
+ * exist for them. Keep this list short and exact: every entry is a hole in
+ * the gate below.
+ *
+ *   /tinder/api/  the swipe deck's vote store (workers/tinder/)
+ *   /cdn-cgi/     Cloudflare's own paths on every zone (the swipe deck's sign-out link goes to Access there)
+ */
+const SERVED_ELSEWHERE = ['/tinder/api/', '/cdn-cgi/'];
+const isServedElsewhere = (u) => SERVED_ELSEWHERE.some((prefix) => u.startsWith(prefix));
+
 
 /**
  * Resolve a path the way Cloudflare's asset layer actually does under
@@ -537,6 +550,7 @@ for (const file of allFiles) {
     // Strip query/hash, decode, ignore template holes.
     const target = decodeURIComponent(raw.split('#')[0].split('?')[0]);
     if (!target || target.includes('{{')) continue;
+    if (isServedElsewhere(target)) continue;
 
     const base = target.startsWith('/') ? DIST : dirname(file);
     const resolvedPath = normalize(
