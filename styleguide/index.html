@@ -61,9 +61,6 @@
 
     /* ---- Section links ----------------------------------------------- */
     .sections {
-      position: sticky;
-      top: var(--header-h, 0px);
-      z-index: 10; /* below the site menu and its panels */
       background: var(--wrld-bg);
       border-bottom: var(--wrld-border-hairline) solid var(--wrld-border);
     }
@@ -92,7 +89,7 @@
     }
     .sections a:hover { color: var(--wrld-fg); box-shadow: inset 0 -2px 0 var(--wrld-accent-primary); }
     .sections a:focus-visible { outline: 2px solid var(--wrld-accent-primary); outline-offset: -2px; }
-    main section[id] { scroll-margin-top: calc(var(--header-h, 0px) + 47px); }
+    main section[id] { scroll-margin-top: var(--header-h, 0px); }
 
     /* ---- Sections -------------------------------------------------- */
     section {

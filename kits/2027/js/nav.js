@@ -89,6 +89,7 @@
   // How far down the window the bar sits, as it does while a notice above it is in view. The phone menu is that much shorter.
   const drop = () => nav.style.setProperty('--drop', Math.max(0, nav.getBoundingClientRect().top) + 'px');
   addEventListener('resize', () => { if (!drawer.hidden) drop(); });
+  let dock = () => {};
   const setDrawer = (on) => {
     if (on === !drawer.hidden) return;
     if (on) {
@@ -97,7 +98,7 @@
       for (let el = nav; el !== document.body; el = el.parentElement) covered.push(...[...el.parentElement.children].filter((s) => s !== el && !s.inert));
       frozen = holder(); was = [frozen.style.overflowX, frozen.style.overflowY];
     }
-    drawer.hidden = !on; covered.forEach((el) => { el.inert = on; }); burger.setAttribute('aria-expanded', String(on));
+    drawer.hidden = !on; dock(); covered.forEach((el) => { el.inert = on; }); burger.setAttribute('aria-expanded', String(on));
     [frozen.style.overflowX, frozen.style.overflowY] = on ? ['hidden', 'hidden'] : was;
   };
   burger.addEventListener('click', () => setDrawer(drawer.hidden));
@@ -117,8 +118,26 @@
   const notch = nav.classList.contains('notch');
   matchMedia(`(min-width: ${notch ? 1080 : 960}px)`).addEventListener('change', () => { show(null); setDrawer(false); });
 
-  // The notched menu has no bar behind it until the page moves under it.
-  if (notch) { const f = () => nav.classList.toggle('scrolled', scrollY > 24); addEventListener('scroll', f, { passive: true }); f(); }
+  // The notched menu docks once the page moves, or while the phone menu is open: the one black notch widens and takes in the logo and the buttons.
+  // One that scrolls away with the page (flow) has nothing to dock for.
+  if (notch) {
+    const flow = nav.classList.contains('flow'), items = nav.querySelector('.tab ul').children;
+    const side = [nav.querySelector('.brand'), nav.querySelector('.nav-end')], desk = matchMedia('(min-width: 1080px)');
+    // Wide enough for the links to stay in the middle of the window with the logo and the buttons beside them. On a phone, the window less its fillets.
+    const size = () => {
+      const links = items[items.length - 1].getBoundingClientRect().right - items[0].getBoundingClientRect().left;
+      const need = desk.matches ? Math.min(root.clientWidth - 32, Math.max(920, links + 2 * Math.max(...side.map((el) => el.offsetWidth)) + 96)) : Math.min(root.clientWidth - 24, 720);
+      nav.style.setProperty('--dock', 2 * Math.round(need / 2) + 'px');
+    };
+    dock = () => {
+      const on = (!flow && scrollY > 8) || !drawer.hidden;
+      if (on === nav.classList.contains('docked')) return;
+      nav.classList.toggle('docked', on);
+      if (open) fit(); // the open panel is wider now, so its lines may wrap differently
+    };
+    size(); addEventListener('resize', size); document.fonts?.ready.then(size);
+    addEventListener('scroll', dock, { passive: true }); dock();
+  }
 
   // Tabs: [data-tabs] > [role=tablist] with panels named by aria-controls. Only the ones inside the menu's own .k27 wrapper: a site may have tabs of its own.
   (nav.closest('.k27') || document).querySelectorAll('[data-tabs]').forEach((t) => {

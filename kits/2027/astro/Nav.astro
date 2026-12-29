@@ -3,7 +3,7 @@
 // js/nav.js runs it. `data.search` adds a search button: the site's own search dialog opens on [data-ai-open], and without scripts it is a plain link.
 // `store` is the localStorage key the site keeps its light or dark choice under.
 // `path` is the page's own path: its link, and the menu it belongs to, are marked as current.
-// `place`: 'over' lies on a hero and draws its bar once the page moves under it, 'stick' takes its own row and stays in view, 'flow' takes its own row and scrolls away.
+// `place`: 'over' lies on a hero, 'stick' takes its own row, and both gather into one wide notch once the page moves. 'flow' takes its own row and scrolls away.
 import Icon from './Icon.astro';
 import Lockup from './Lockup.astro';
 import { menuFor, type NavData, type NavItem, type NavLink } from './nav';
