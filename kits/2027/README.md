@@ -17,7 +17,8 @@ accessibility notes, is in [`docs/KIT_2027.md`](../../docs/KIT_2027.md).
 | `js/` | One small file per behavior. Load `motion.js` first, the rest in any order, all with `defer`. |
 | `footer.mjs` | The footer every WRLD site shares: its lists of links and its markup. Change a shared link here. |
 | `logos/` | The profile and device marks the footer shows. |
-| `icons.json` | The Lucide outlines the kit uses, 24 px grid, 1.5 px stroke. |
+| `icons.json` | The animated icons the kit uses, 24 px grid, 1.5 px stroke. Generated. |
+| `icons.css` | How each icon moves on hover and keyboard focus. Load it beside any of the stylesheets above. Generated. |
 | `astro/` | Menu, footer, lockup and icon as Astro components, for the sites built on Astro. |
 
 | Script | Turns on |
@@ -37,6 +38,7 @@ accessibility notes, is in [`docs/KIT_2027.md`](../../docs/KIT_2027.md).
 ```html
 <link rel="stylesheet" href="https://wrld.design/colors_and_type.css">
 <link rel="stylesheet" href="https://wrld.design/kits/2027/kit.css">
+<link rel="stylesheet" href="https://wrld.design/kits/2027/icons.css">
 <style>:root { --wrld-mark: url(https://wrld.design/assets/logos/wrld-mark-black.svg); }</style>
 
 <div class="k27" data-cue="fall">
@@ -63,6 +65,8 @@ accessibility notes, is in [`docs/KIT_2027.md`](../../docs/KIT_2027.md).
   `footer.mjs`, so every WRLD site shows the same ones; a site adds only its own row, contact details and legal line. Inner
   pages load `chrome.css` and place the menu with `stick`. See
   [On every page of a site](../../docs/KIT_2027.md#on-every-page-of-a-site).
+- **Icons are the animated ones.** Give the `svg` the class `la`, fill it from `icons.json` and load `icons.css`. In Astro
+  use `astro/Icon.astro`. See [Icons](../../docs/KIT_2027.md#icons).
 - **Production sites keep their own copy.** Copy this folder in whole and leave it unedited, so an update is a copy
   too. wrld.tech, WRLD.one and WRLD.AI each do this under `src/kit-2027/`.
 
@@ -89,5 +93,5 @@ Each was rebuilt in plain CSS and JavaScript with WRLD's own colors, type and co
 | Logo rows | [Customer brands](https://21st.dev/community/sites/customer.io) from Customer.io; Marquee by xevrion and Logo Marquee by grootstudio |
 | WRLD.AI band | Dynamic Animated Hero Section by minhxthanh |
 | Closing blocks | The closing section on baseten.co |
-| Icons | [Lucide](https://lucide.dev), ISC license |
+| Icons | [lucide-animated](https://lucide-animated.com) by pqoqubbw, MIT license, on [Lucide](https://lucide.dev) shapes, ISC license |
 | Coastlines | [Natural Earth](https://www.naturalearthdata.com), public domain |

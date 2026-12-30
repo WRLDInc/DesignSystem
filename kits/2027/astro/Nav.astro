@@ -6,6 +6,7 @@
 // `place`: 'over' lies on a hero, 'stick' takes its own row, and both gather into one wide notch once the page moves. 'flow' takes its own row and scrolls away.
 import Icon from './Icon.astro';
 import Lockup from './Lockup.astro';
+import drawings from '../icons.json';
 import { menuFor, type NavData, type NavItem, type NavLink } from './nav';
 
 interface Props { data: NavData; store?: string; path?: string; place?: 'over' | 'stick' | 'flow' }
@@ -15,9 +16,13 @@ const menus = data.items.flatMap((i) => ('links' in i ? [i] : []));
 const lit = menuFor(data.items, path);
 const at = (href: string) => (href === path ? 'page' : undefined);
 const inside = (i: NavItem) => (i === lit ? 'true' : undefined);
-// Each icon is drawn once, at its first link in the panels. The phone menu repeats those links and shows the same drawing.
-const first = new Map(menus.flatMap((m) => m.links).reverse().map((l) => [l.icon, l]));
-const icon = (l: NavLink, repeat = false) => ({ name: l.icon, id: `nav-i-${l.icon}`, copy: repeat || first.get(l.icon) !== l, size: 20 });
+// Each drawing is in the page once, at its first link in the panels, also when two names share it. The phone menu repeats those links and shows copies.
+const shape = (l: NavLink) => (drawings as Record<string, string>)[l.icon];
+const first = new Map(menus.flatMap((m) => m.links).reverse().map((l) => [shape(l), l]));
+const icon = (l: NavLink, repeat = false) => {
+	const drawn = first.get(shape(l)) ?? l;
+	return { name: drawn.icon, id: `ni-${drawn.icon}`, copy: repeat || drawn !== l, size: 20 };
+};
 const link = (l: NavLink) => ({ ...l.attrs, class: 'nl', href: l.href, 'aria-current': l.acts ? undefined : at(l.href) } as const);
 ---
 

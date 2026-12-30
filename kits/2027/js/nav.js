@@ -34,6 +34,11 @@
   nav.querySelector('a.seek')?.setAttribute('aria-haspopup', 'dialog');
   const tops = [...nav.querySelectorAll('.ntop[aria-controls]')];
   let open = null, timer;
+  // The phone menu and a repeated link show an icon by reference, and a reference can't move on hover. Each gets a drawing of its own when a menu first opens.
+  const draw = () => nav.querySelectorAll('use').forEach((u) => {
+    const own = document.querySelector(u.getAttribute('href')).cloneNode(true);
+    own.removeAttribute('id'); u.parentNode.classList.add('la'); u.replaceWith(own);
+  });
   // As tall as the open panel, or as the space under the bar when the window is short: then the panel scrolls.
   const fit = () => {
     const full = open ? document.getElementById(open.getAttribute('aria-controls')).offsetHeight + 2 : 0;
@@ -45,7 +50,7 @@
     clearTimeout(timer);
     if (btn === open) return;
     tops.forEach((b) => b.setAttribute('aria-expanded', String(b === btn)));
-    if (btn) box.querySelectorAll('.panel').forEach((p) => { p.hidden = p.id !== btn.getAttribute('aria-controls'); });
+    if (btn) { draw(); box.querySelectorAll('.panel').forEach((p) => { p.hidden = p.id !== btn.getAttribute('aria-controls'); }); }
     open = btn; box.scrollTop = 0; // a menu starts at its first link, also after a long one was scrolled
     fit();
     nav.classList.toggle('open', !!btn);
@@ -93,7 +98,7 @@
   const setDrawer = (on) => {
     if (on === !drawer.hidden) return;
     if (on) {
-      drop();
+      draw(); drop();
       covered = [];
       for (let el = nav; el !== document.body; el = el.parentElement) covered.push(...[...el.parentElement.children].filter((s) => s !== el && !s.inert));
       frozen = holder(); was = [frozen.style.overflowX, frozen.style.overflowY];
