@@ -128,17 +128,25 @@
   if (notch) {
     const flow = nav.classList.contains('flow'), items = nav.querySelector('.tab ul').children;
     const side = [nav.querySelector('.brand'), nav.querySelector('.nav-end')], desk = matchMedia('(min-width: 1080px)');
-    // Wide enough for the links to stay in the middle of the window with the logo and the buttons beside them. On a phone, the window less its fillets.
+    // Every width is what the menu holds, so no empty black shows. The tab rests 12px outside its links. The notch leaves 16px inside each end,
+    // 16px after the logo and 8px before the buttons, whose first icon has room of its own. On a phone, the window less its fillets.
     const size = () => {
       const links = items[items.length - 1].getBoundingClientRect().right - items[0].getBoundingClientRect().left;
-      const need = desk.matches ? Math.min(root.clientWidth - 32, Math.max(920, links + 2 * Math.max(...side.map((el) => el.offsetWidth)) + 96)) : Math.min(root.clientWidth - 24, 720);
-      nav.style.setProperty('--dock', 2 * Math.round(need / 2) + 'px');
+      const [logo, buttons] = side.map((el) => el.offsetWidth);
+      const need = desk.matches ? Math.min(root.clientWidth - 32, logo + links + buttons + 56) : Math.min(root.clientWidth - 24, 720);
+      const set = (name, px) => nav.style.setProperty(name, px + 'px');
+      const dock = 2 * Math.round(need / 2), flush = dock < 808;
+      set('--dock', dock);
+      // A panel is 680px, as at the top of the page. Under a notch within 64px of that on each side it lines up with the notch, so no small step shows.
+      set('--drop-w', flush ? dock : 680); nav.classList.toggle('flush', flush);
+      set('--rest', 2 * Math.ceil(links / 2) + 24);
+      set('--shift', (logo - buttons) / 2 + 4); // the links leave the middle of the window by half of what the buttons are wider than the logo
     };
     dock = () => {
       const on = (!flow && scrollY > 8) || !drawer.hidden;
       if (on === nav.classList.contains('docked')) return;
       nav.classList.toggle('docked', on);
-      if (open) fit(); // the open panel is wider now, so its lines may wrap differently
+      if (open) fit(); // the open panel may have another width now, so its lines may wrap differently
     };
     size(); addEventListener('resize', size); document.fonts?.ready.then(size);
     addEventListener('scroll', dock, { passive: true }); dock();
