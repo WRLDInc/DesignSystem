@@ -126,19 +126,20 @@ html:has(.k27.k27){scroll-behavior:auto}
 :root[data-theme=dark] .k27.k27 .nav.notch{--nk:#1c1c1f;--nk2:#27272a;--nk3:#333338}
 :root .k27.k27 .notch .nav-bar{width:min(100% - 56px,1360px);height:68px;padding:0;display:flex;justify-content:space-between;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;position:relative;z-index:1;transition:width var(--dk)}
 .k27.k27 .notch .brand,.k27.k27 .notch .tab,.k27.k27 .notch .nav-end,.k27.k27 .notch .drawer{pointer-events:auto}
-.k27.k27 .notch .brand,.k27.k27 .notch .nav-end{position:relative;z-index:1;transition:translate var(--dk),color .24s .06s}
-:root .k27.k27 .notch.docked .nav-bar{width:calc(var(--dock) - 40px)}
-.k27.k27 .notch.docked .brand,.k27.k27 .notch.docked .nav-end{translate:0 -6px;color:#fafafa;--fg:#fafafa;--mut:#a1a1aa;--line:#3f3f46;--band:var(--nk3);--link:#4da9f7;--bg:var(--nk);--ring:0 0 0 2px var(--nk),0 0 0 4px #4da9f7}
+.k27.k27 .notch .brand,.k27.k27 .notch .nav-end{position:relative;z-index:1;translate:0 -6px;transition:color .24s .06s}
+.k27.k27 .notch .brand{display:flex}
+:root .k27.k27 .notch.docked .nav-bar{width:calc(var(--dock) - 32px)}
+.k27.k27 .notch.docked .brand,.k27.k27 .notch.docked .nav-end{color:#fafafa;--fg:#fafafa;--mut:#a1a1aa;--line:#3f3f46;--band:var(--nk3);--link:#4da9f7;--bg:var(--nk);--ring:0 0 0 2px var(--nk),0 0 0 4px #4da9f7}
 :root .k27.k27 .nav.notch.flow{position:relative}
-.k27.k27 .tab{--wide:680px;position:absolute;top:0;left:50%;translate:-50%;width:var(--rest,var(--wide));transition:width var(--dk);background:var(--nk);color:#fafafa;border-radius:0 0 8px 8px!important;filter:drop-shadow(0 12px 20px rgb(0 0 0/.18));--fg:#fafafa;--mut:#a1a1aa;--line:#27272a;--band:var(--nk3);--link:#4da9f7;--bg:var(--nk)}
-.k27.k27 .notch.open .tab{width:var(--wide)}
-.k27.k27 .notch.docked .tab{--wide:var(--dock);width:var(--dock)}
+.k27.k27 .tab{--wide:680px;position:absolute;top:0;left:50%;translate:-50%;width:var(--rest,max-content);transition:width var(--dk),border-radius .2s;background:var(--nk);color:#fafafa;border-radius:0 0 8px 8px!important;filter:drop-shadow(0 12px 20px rgb(0 0 0/.18));--fg:#fafafa;--mut:#a1a1aa;--line:#27272a;--band:var(--nk3);--link:#4da9f7;--bg:var(--nk)}
+.k27.k27 .notch.open .tab{width:max(var(--wide),var(--rest,0px));border-radius:0!important}
+.k27.k27 .notch.docked .tab{--wide:var(--drop-w,680px);width:var(--dock);border-radius:0 0 8px 8px!important}
+.k27.k27 .notch.docked.flush.open .tab{border-radius:0!important}
 .k27.k27 .tab::before,.k27.k27 .tab::after{content:'';position:absolute;top:0;width:13px;height:12px;border-radius:0!important}
 .k27.k27 .tab::before{right:calc(100% - 1px);background:radial-gradient(circle at 0 100%,transparent 11.5px,var(--nk) 12px)}
 .k27.k27 .tab::after{left:calc(100% - 1px);background:radial-gradient(circle at 100% 100%,transparent 11.5px,var(--nk) 12px)}
-.k27.k27 .notch .tab ul{height:52px;display:flex;align-items:center;justify-content:center;gap:6px;transition:height var(--dk)}
-.k27.k27 .notch.docked .tab ul{height:56px}
-.k27.k27 .tab .panel{position:relative;left:50%;width:var(--wide);translate:-50%}
+.k27.k27 .notch .tab ul{height:56px;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:6px;transition:translate var(--dk)}
+.k27.k27 .notch.docked .tab ul{translate:var(--shift,0)}
 .k27.k27 .notch .ntop{min-height:34px;padding:0 13px;white-space:nowrap;font-size:14px;color:#b4b4bb;transition:background .2s,color .2s}
 .k27.k27 .notch .ntop:hover,.k27.k27 .notch .ntop[aria-expanded=true]{background:var(--nk3);color:#fff}
 .k27.k27 .notch .ntop:focus-visible{color:#fff;box-shadow:0 0 0 2px #4da9f7}
@@ -146,7 +147,8 @@ html:has(.k27.k27){scroll-behavior:auto}
 .k27.k27 .notch .ntop[aria-current]{color:#fff;background-image:linear-gradient(#1b90f5,#1b90f5);background-size:calc(100% - 26px) 2px;background-position:50% 100%;background-repeat:no-repeat}
 .k27.k27 .notch .nl[aria-current],.k27.k27 .tab-card[aria-current]{background:var(--nk3)}
 .k27.k27 .notch .nl[aria-current] .nl-i{color:var(--link)}
-:root .k27.k27 .notch .tab .panels{position:static;width:auto;margin:0;background:none;border:0;box-shadow:none;transition:height .44s cubic-bezier(.22,1,.36,1),visibility 0s .44s}
+:root .k27.k27 .notch .tab .panels{position:absolute;inset:100% auto auto 50%;translate:-50%;width:max(var(--wide),var(--rest,0px));margin:0;background:var(--nk);border:0;border-radius:0 0 8px 8px!important;box-shadow:none;transition:height .44s cubic-bezier(.22,1,.36,1),visibility 0s .44s}
+:root .k27.k27 .notch.docked .tab .panels{width:var(--wide)}
 :root .k27.k27 .notch.open .tab .panels{transition:height .44s cubic-bezier(.22,1,.36,1)}
 .k27.k27 .notch.open .panel:not([hidden]){animation:tab-in .22s ease-out .04s backwards}
 @keyframes tab-in{from{opacity:0;transform:translateY(-8px)}}
@@ -179,13 +181,16 @@ html:has(.k27.k27){scroll-behavior:auto}
 .k27.k27 .vig.key-in{display:flex;gap:8px;width:auto;padding:16px 16px;background:var(--nk3)}
 .k27.k27 .key-in u{width:8px;height:8px;border-radius:50%!important;background:#fafafa}
 @media(min-width:1080px) and (max-width:1379px){
-.k27.k27 .tab{--wide:min(680px,100vw - 520px);width:var(--rest,456px)}
+.k27.k27 .tab{--wide:min(680px,100vw - 520px)}
 .k27.k27 .notch .ntop{padding:0 10px}
 .k27.k27 .notch .nav-end{gap:10px}
 .k27.k27 .notch .seek+.theme{margin-left:-6px}
 }
 @media(max-width:1240px){
 .k27.k27 .notch .signin{display:none}
+}
+@media(min-width:1241px) and (max-width:1379px){
+.k27.k27 .tab{--wide:min(680px,100vw - 640px)}
 }
 @media(min-width:1080px) and (max-width:1199px){
 .k27.k27 .tab-in{grid-template-columns:168px 1fr}
@@ -194,7 +199,7 @@ html:has(.k27.k27){scroll-behavior:auto}
 .k27.k27 .tab{width:var(--dock,100%);height:56px;scale:1 0;visibility:hidden;transform-origin:50% 0;transition:scale .36s cubic-bezier(.32,.72,0,1),visibility 0s .36s}
 .k27.k27 .tab>*{display:none}
 .k27.k27 .notch.docked .tab{scale:1;visibility:visible;transition-delay:0s}
-.k27.k27 .notch.docked .brand,.k27.k27 .notch.docked .nav-end{translate:0 -2px}
+.k27.k27 .notch .brand,.k27.k27 .notch .nav-end{translate:0 -2px}
 .k27.k27 .notch .seek,.k27.k27 .notch .theme,.k27.k27 .notch .burger{width:44px;height:44px}
 .k27.k27 .notch .seek+.theme{margin-left:0}
 .k27.k27 .notch .burger{display:grid;box-shadow:inset 0 0 0 1px var(--line)}
