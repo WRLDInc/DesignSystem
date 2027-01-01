@@ -24,11 +24,11 @@ Every row above may also call the WRLD AI Search namespace endpoint
 hosts must be in the endpoint's **authorized hosts**. Rules, the read-append-
 write flow and the overlay spec are in [`AI_SEARCH_AGENTS.md`](AI_SEARCH_AGENTS.md).
 
-| Consumer | Calls the endpoint | Origin in authorized hosts (2026-09-30) |
+| Consumer | Calls the endpoint | Origin in authorized hosts (checked 2026-12-26) |
 | --- | --- | --- |
 | wrld.tech | via its same-origin proxy `/api/ai-search`, which sends `Origin: https://wrld.tech` | `wrld.tech` (exact; the wildcards in the list do not match on preflight) |
-| wrld.design | directly (assets-only Worker), `#aiDialog` | **pending** — `wrld.design` not listed, and the `*.wrldtech.workers.dev` wildcard does not match, so previews show the unavailable state too |
-| WRLD.one, WRLD.AI dashboard | `WrldSearchDialog` from the registry | `*.wrld.ai` yes; add the portal host when it adopts the dialog |
+| wrld.design | directly (assets-only Worker), `#aiDialog` | `wrld.design` (exact). The `*.wrldtech.workers.dev` wildcard does not match, so branch previews still show the unavailable state |
+| WRLD.one, WRLD.AI dashboard | `WrldSearchDialog` from the registry | Not yet. `*.wrld.ai` is listed but does not match, so add each exact host when it adopts the dialog |
 
 ## Requested atoms
 

@@ -2,7 +2,7 @@
 
 > **Modern minimalist. Dark/light monochromatic. Accents are interactive, never decorative.** The single source of truth for any WRLD-branded interface, deck, mock, or asset.
 
-**Owner:** WRLD Inc. (DBA WRLD Tech Co.) · EIN 84-5122446 · DUNS 03-999-5454 **Maintainer:** Ridgeway Lawrence — Lead Dev & Design | Founder **Source of truth:** [github.com/WRLDInc/DesignSystem](https://github.com/WRLDInc/DesignSystem)
+**Owner:** WRLD Inc. (DBA WRLD Tech Co.) **Maintainer:** Ridgeway Lawrence — Lead Dev & Design | Founder **Source of truth:** [github.com/WRLDInc/DesignSystem](https://github.com/WRLDInc/DesignSystem)
 
 ---
 
@@ -29,16 +29,18 @@ WRLD is a federation of brands under one parent. Names matter.
 | --- | --- | --- |
 | **WRLD Inc.** | Legal entity | Contracts, MSAs, SOWs, compliance |
 | **WRLD Tech Co.** | DBA / operating brand | Proposals, invoices, business comms |
-| **wrld.tech** | Flagship property | Primary website, cross-service marketing |
-| **wrld.host** | Hosting platform | cPanel/WHM hosting, domains, SSL, VoIP, dedicated servers |
-| **wrld.design** | Design services | Web design + dev proposals, brand decks |
-| **wrld.one** | Unified platform (emerging) | Reserved — confirm scope before externalizing |
+| **WRLD.Tech** | Flagship property | Primary website, cross-service marketing |
+| **WRLD.Host** | Hosting platform | cPanel/WHM hosting, domains, SSL, dedicated servers; billing and provisioning for WRLD.Tel |
+| **WRLD.Design** | Design services | Web design + dev proposals, brand decks |
+| **WRLD.One** | Unified platform (emerging) | Reserved — confirm scope before externalizing |
 | **WRLD.AI** | AI assistant product | Business AI, Copilot agents, automations |
 | **WRLD.Services** | MSP / managed IT | IT management, network security, cloud, backup |
 | **WRLD.Support** | 24/7 support | Technical support, troubleshooting, SLA |
 | **WRLD.Press** | WordPress premium | WP plugins, premium hosting for WP clients |
+| **WRLD.Tel** | UCaaS / VoIP front door | VoIP lead gen and platform logins. Commercial plumbing runs through WRLD.Host |
+| **WRLD.Dev** | Preview / staging | Working build of the WRLD.Tech homepage. Internal reference only, never linked client-facing |
 
-**Naming rules.** Brand cap is always `WRLD` (uppercase) in running prose. Domain-style lowercase (`wrld.tech`) when literally referencing the URL. Service brands use `WRLD.AI`, `WRLD.Services`, etc. (capital WRLD, dot-prefixed descriptor). Never "Wrld" or "wrld".
+**Naming rules.** `WRLD` is always uppercase and the descriptor is always capitalized in displayed text, for every brand: `WRLD.Tech`, `WRLD.Host`, `WRLD.One`, `WRLD.Design`, `WRLD.Dev`, `WRLD.AI`, `WRLD.Services`, `WRLD.Support`, `WRLD.Press`, `WRLD.Tel`. Always keep the dot. Never "Wrld", "wrld" or `WRLD.tech`. Machine-readable strings stay lowercase: URLs, `href` values, email addresses, DNS records, package names and code. Link text is `WRLD.Host` even when the `href` is `https://wrld.host`.
 
 ## Mission, vision, values
 
@@ -75,9 +77,9 @@ WRLD is a federation of brands under one parent. Names matter.
 
 | Product | Warmth | Formality | Technicality | Urgency |
 | --- | --- | --- | --- | --- |
-| wrld.tech (flagship) | High | Medium | Low | Low |
-| wrld.host | Medium | Low–Med | Med–High | Medium |
-| wrld.design | High | Medium | Low–Med | Low |
+| WRLD.Tech (flagship) | High | Medium | Low | Low |
+| WRLD.Host | Medium | Low–Med | Med–High | Medium |
+| WRLD.Design | High | Medium | Low–Med | Low |
 | WRLD.AI | High | Medium | Low–Med | Medium |
 | WRLD.Services / Support | Medium | Medium | Med–High | Med–High |
 
@@ -133,7 +135,7 @@ WRLD is a federation of brands under one parent. Names matter.
 
 - Static surfaces are 100% monochromatic. No gradient hero backgrounds. No accent fills behind cards.
 - The three legacy accents — `#007fee` (primary blue), `#00adee` (sky), `#EE9300` (warm) — are **interactive only**. They appear on hover glows, focus rings, motion sweeps, and brand-touching elements (the wordmark, the logo, primary CTAs).
-- Per-product accent weighting: wrld.tech → `#007fee`. wrld.host → `#00adee` (cooler, more technical). WRLD.AI → `#00adee` (signal/intelligence). Commerce moments anywhere → `#EE9300`.
+- Per-product accent weighting: WRLD.Tech → `#007fee`. WRLD.Host → `#00adee` (cooler, more technical). WRLD.AI → `#00adee` (signal/intelligence). Commerce moments anywhere → `#EE9300`.
 - Status colors (`success #10b981`, `warning #f59e0b`, `danger #ef4444`, `info #3b82f6`) are system semantic, not brand. Use them on alerts/health, not on marketing surfaces.
 
 ### Type
@@ -274,17 +276,23 @@ WRLD.Tech Design System/
 │   ├── theme/wrld.css                ← GENERATED shadcn / Tailwind v4 theme (:root + .dark)
 │   ├── ui/                           ← atoms: button, eyebrow, lockup, help button, stat card, top bar, run history, agent list
 │   └── blocks/                       ← sections: hero, CTA, values strip, services grid, footer, sidebar, agent detail, header
+├── kits/2027/                        ← the 2027 homepage kit: dot field, menu, logo rows, map key, falling chevron (plain CSS + JS)
 ├── wrangler.jsonc                    ← Cloudflare Worker config for wrld.design
 ├── deploy/                           ← web-root overlay: landing page, 404, _headers, robots
+├── deploy/tinder/                    ← the design swipe deck page at wrld.design/tinder (static)
+├── workers/tinder/                   ← its vote API: a second Worker + D1 on wrld.design/tinder/api/* (see its README)
+├── partials/                         ← the one menu, footer and search every wrld.design page gets at build time
 ├── scripts/build_site.mjs            ← assembles the published dist/ (allowlist + link check)
 ├── scripts/build_21st_theme.mjs      ← generates registry/theme/wrld.css from tokens/tokens.css
 ├── scripts/publish_21st.mjs          ← manifest-driven publisher for the 21st.dev team library
 ├── docs/CLOUDFLARE_DEPLOY.md         ← how wrld.design is built and deployed
+├── docs/KIT_2027.md                  ← the 2027 kit's components: states, options, accessibility
+├── docs/DESIGN_CRITIQUE_2027.md      ← critique and system audit behind the 2027 pages
 ├── docs/DEPLOYMENT_REQUIREMENTS.md   ← what every public WRLD site ships with (HubSpot embed) + baseline log
 └── docs/21ST_PUBLISHING.md           ← how components reach the 21st.dev team library
 ```
 
-## Published at wrld.design
+## Published at WRLD.Design
 
 This repo is deployed to <https://wrld.design> on Cloudflare Workers with
 Static Assets, built by Workers Builds on every push to `main`. Consumers
@@ -341,7 +349,7 @@ straight from the browser because this Worker is assets-only.
 | Annotated reference cards (`/system#agents`) | [`preview/agents-search-overlay.html`](preview/agents-search-overlay.html) · [`preview/agents-answer.html`](preview/agents-answer.html) · [`preview/agents-discovery.html`](preview/agents-discovery.html) |
 | React / shadcn components | [`registry/ui/wrld-search-trigger.tsx`](registry/ui/wrld-search-trigger.tsx) · [`registry/blocks/wrld-search-dialog.tsx`](registry/blocks/wrld-search-dialog.tsx) |
 | Reference Cloudflare McpAgent to build from | [`agents/wrld-search-agent/`](agents/wrld-search-agent/) |
-| The static implementation | [`deploy/index.html`](deploy/index.html) (`#searchBtn`, `#aiDialog`) |
+| The static implementation | [`deploy/index.html`](deploy/index.html) (`#searchBtn`, `#aiDialog`), [`deploy/home/search.js`](deploy/home/search.js), [`deploy/home/search.css`](deploy/home/search.css) |
 
 ### Quotes and agreements
 

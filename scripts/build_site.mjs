@@ -34,6 +34,8 @@ import {
 import { createHash } from 'node:crypto';
 import { dirname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { footer } from '../kits/2027/footer.mjs';
+import siteFooter from '../partials/footer.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(REPO, 'dist');
@@ -64,6 +66,10 @@ const PUBLISH = [
   // deploy landing page + site.webmanifest consume root logos/favicons/*.
   'assets',
   'logos',
+
+  // Page kits: finished sections as plain CSS and JavaScript. Other WRLD sites
+  // copy these files, and the homepage loads them from here.
+  'kits',
 
   // Self-hosted typefaces. colors_and_type.css @font-face points at
   // ./fonts/* relative to the repo root, so this path is load-bearing.
@@ -170,6 +176,50 @@ if (!existsSync(OVERLAY)) {
 cpSync(OVERLAY, DIST, { recursive: true });
 
 // ---------------------------------------------------------------------------
+// 3a. One menu, one footer, one search dialog for every page of the site.
+//     They live in partials/ (not published) and go where a page has the
+//     markers. The footer is the one every WRLD site shares: its lists are in
+//     kits/2027/footer.mjs, and partials/footer.mjs holds this site's own row. styleguide/index.html is re-synced from the Claude Design
+//     project, which drops the markers: a missing one stops the build, so the
+//     page can never ship without its menu. See partials/README.md.
+// ---------------------------------------------------------------------------
+const partial = (name) => readFileSync(join(REPO, 'partials', `${name}.html`), 'utf8').trim();
+const SHELL = { head: partial('head'), header: partial('header'), footer: footer(siteFooter), search: partial('search') };
+const SHELL_PAGES = [
+  // The home page's own wrapper is already .k27, and its menu sits over the hero.
+  { file: 'index.html', path: '/', inner: false },
+  { file: join('system', 'index.html'), path: '/system/', inner: true },
+  { file: join('styleguide', 'index.html'), path: '/styleguide/', inner: true },
+  { file: join('tinder', 'index.html'), path: '/tinder/', inner: true },
+];
+if (!SHELL.header.includes('{{place}}')) {
+  console.error('Build failed — partials/header.html lost its {{place}} slot (the class that keeps the menu in view).');
+  process.exit(1);
+}
+for (const { file, path, inner } of SHELL_PAGES) {
+  const current = (html) => html.replaceAll(`href="${path}"`, `href="${path}" aria-current="page"`);
+  const header = current(SHELL.header.replace('{{place}}', inner ? ' stick' : ''));
+  // The home page is already marked in the footer, as the WRLD site you are on.
+  const foot = path === '/' ? SHELL.footer : current(SHELL.footer);
+  const parts = {
+    SITE_HEADER: inner ? `<div class="k27 site-top">\n${header}\n</div>` : header,
+    SITE_FOOTER: inner ? `<div class="k27 site-end">\n${foot}\n</div>` : foot,
+    SITE_SEARCH: SHELL.search,
+    ...(inner && { SITE_HEAD: SHELL.head }),
+  };
+  let html = readFileSync(join(DIST, file), 'utf8');
+  for (const [name, part] of Object.entries(parts)) {
+    const marker = `<!--${name}-->`;
+    if (html.split(marker).length !== 2) {
+      console.error(`Build failed — ${file} needs the marker ${marker} exactly once. See partials/README.md.`);
+      process.exit(1);
+    }
+    html = html.replace(marker, () => part);
+  }
+  writeFileSync(join(DIST, file), html);
+}
+
+// ---------------------------------------------------------------------------
 // 3b. Generate the parts of the landing page that must not be hand-maintained:
 //     the preview index (so a new preview card is never silently unlisted)
 //     and the version stamp.
@@ -214,8 +264,8 @@ writeFileSync(indexPath, indexHtml);
 const htmlPages = walkSync(DIST)
   .filter((f) => f.endsWith('.html'))
   .map((f) => relative(DIST, f).split(sep).join('/'))
-  // 404 is noindex.
-  .filter((p) => p !== '404.html')
+  // A page that asks not to be indexed (404, or a page under review) has no place in the sitemap.
+  .filter((p) => !/<meta name="robots" content="[^"]*noindex/.test(readFileSync(join(DIST, p), 'utf8')))
   .map((p) => {
     if (p === 'index.html') return '';
     if (p.endsWith('/index.html')) return p.replace(/index\.html$/, '');
@@ -437,6 +487,19 @@ const REF_RE =
 const isExternal = (u) =>
   /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(u) || u.startsWith('#') || u.startsWith('{{');
 
+/**
+ * Paths on wrld.design that are answered by ANOTHER Worker, not by a file in
+ * dist/. A route on a hostname runs before the Custom Domain Worker on the
+ * same hostname, so these never reach the asset layer and no file should
+ * exist for them. Keep this list short and exact: every entry is a hole in
+ * the gate below.
+ *
+ *   /tinder/api/  the swipe deck's vote store (workers/tinder/)
+ *   /cdn-cgi/     Cloudflare's own paths on every zone (the swipe deck's sign-out link goes to Access there)
+ */
+const SERVED_ELSEWHERE = ['/tinder/api/', '/cdn-cgi/'];
+const isServedElsewhere = (u) => SERVED_ELSEWHERE.some((prefix) => u.startsWith(prefix));
+
 
 /**
  * Resolve a path the way Cloudflare's asset layer actually does under
@@ -488,6 +551,7 @@ for (const file of allFiles) {
     // Strip query/hash, decode, ignore template holes.
     const target = decodeURIComponent(raw.split('#')[0].split('?')[0]);
     if (!target || target.includes('{{')) continue;
+    if (isServedElsewhere(target)) continue;
 
     const base = target.startsWith('/') ? DIST : dirname(file);
     const resolvedPath = normalize(

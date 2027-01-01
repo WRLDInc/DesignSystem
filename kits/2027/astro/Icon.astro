@@ -1,0 +1,13 @@
+---
+// The kit's icons: Lucide shapes at 1.5px stroke in currentColor, from ../icons.json. ../icons.css makes them move.
+// An icon plays when the link, button or summary around it is hovered or has keyboard focus. Around anything else, put data-la-trigger on the box that should play it.
+// An icon a page repeats can be drawn once with an `id` and shown again with `copy` and the same id, which keeps the page light. A copy takes its size from CSS and stands still until a script draws it in full, as js/nav.js does in the menu.
+import icons from '../icons.json';
+
+interface Props { name: string; size?: number; id?: string; copy?: boolean; class?: string }
+const { name, size = 24, id, copy, class: className } = Astro.props;
+const shapes = (icons as Record<string, string>)[name];
+if (!shapes) throw new Error(`No icon called "${name}" in the 2027 kit`);
+---
+
+<svg class:list={[copy ? 'ico' : 'la ico', className]} width={copy ? undefined : size} height={copy ? undefined : size} viewBox="0 0 24 24" aria-hidden="true" set:html={copy ? `<use href="#${id}"/>` : id ? shapes.replace('<g ', `<g id="${id}" `) : shapes} />

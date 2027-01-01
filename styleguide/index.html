@@ -20,6 +20,10 @@
   <!-- Tokens — the source of truth -->
   <link rel="stylesheet" href="../tokens/tokens.css" />
 
+  <!-- The site's menu, footer and search. scripts/build_site.mjs replaces the four SITE_ markers in this file with
+       partials/; keep them when this page is re-synced, or the build stops. -->
+  <!--SITE_HEAD-->
+
   <style>
     /* ==========================================================
        Styleguide scaffolding — not for consumption in apps.
@@ -55,98 +59,37 @@
       padding: var(--wrld-space-12) var(--wrld-space-6);
     }
 
-    /* ---- Top bar ---------------------------------------------------- */
-    header.top {
-      position: sticky;
-      top: 0;
-      z-index: var(--wrld-z-sticky);
-      background: color-mix(in srgb, var(--wrld-bg) 88%, transparent);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+    /* ---- Section links ----------------------------------------------- */
+    .sections {
+      background: var(--wrld-bg);
       border-bottom: var(--wrld-border-hairline) solid var(--wrld-border);
     }
-    header.top .inner {
+    .sections ul {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
       gap: var(--wrld-space-6);
-      padding: var(--wrld-space-4) var(--wrld-space-6);
       max-width: 1200px;
       margin: 0 auto;
+      padding: 0 var(--wrld-space-6);
+      list-style: none;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
-    header.top .brand {
-      display: flex;
-      align-items: center;
-      gap: var(--wrld-space-3);
-      color: var(--wrld-logo);
-    }
-    header.top .brand img.mark {
-      height: 28px; width: 28px; object-fit: contain; display: block;
-      filter: var(--wrld-logo-filter, none);
-    }
-    [data-theme="dark"] header.top .brand img.mark { filter: invert(1); }
-    @media (prefers-color-scheme: dark) {
-      [data-theme="auto"] header.top .brand img.mark { filter: invert(1); }
-    }
-    header.top .brand .lockup-text {
-      display: inline-flex; flex-direction: column; line-height: 1; padding-right: 4.2em;
-    }
-    header.top .brand .wordmark {
-      font-family: var(--wrld-font-display); font-weight: 700;
-      font-size: 18px; letter-spacing: 0.04em; color: var(--wrld-fg);
-    }
-    header.top .brand .sub {
-      font-family: var(--wrld-font-display); font-weight: 500;
-      font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase;
-      color: var(--wrld-fg-muted); margin-top: 4px;
-    }
-    header.top nav {
-      display: flex;
-      gap: 36px;
-    }
-    header.top nav a {
-      position: relative;
-      color: var(--wrld-fg);
-      text-decoration: none;
-      font-family: var(--wrld-font-display);
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      padding-bottom: 8px;
-      transition: color 220ms cubic-bezier(.22,1,.36,1);
-    }
-    header.top nav a::after {
-      content: '';
-      position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
-      background: var(--wrld-accent-primary);
-      transform: scaleX(0); transform-origin: left;
-      transition: transform 220ms cubic-bezier(.22,1,.36,1);
-    }
-    header.top nav a:hover { color: var(--wrld-accent-primary); }
-    header.top nav a:hover::after { transform: scaleX(1); }
-
-    /* ---- Theme toggle ---------------------------------------------- */
-    .theme-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--wrld-space-2);
-      padding: var(--wrld-space-2) var(--wrld-space-4);
-      background: transparent;
-      color: var(--wrld-fg);
-      border: var(--wrld-border-hairline) solid var(--wrld-border-strong);
-      border-radius: var(--wrld-radius-pill);
-      font: inherit;
+    .sections ul::-webkit-scrollbar { display: none; }
+    .sections a {
+      display: block;
+      padding: 13px 0;
+      color: var(--wrld-fg-muted);
       font-size: var(--wrld-fs-body-sm);
-      cursor: pointer;
-      transition: border-color var(--wrld-duration-default) var(--wrld-ease-standard),
-                  box-shadow var(--wrld-duration-default) var(--wrld-ease-standard);
+      line-height: 20px;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: inset 0 -2px 0 transparent;
+      transition: color var(--wrld-duration-micro) var(--wrld-ease-standard),
+                  box-shadow var(--wrld-duration-micro) var(--wrld-ease-standard);
     }
-    .theme-toggle:hover {
-      border-color: var(--wrld-accent-primary);
-      box-shadow: var(--wrld-shadow-accent-primary);
-    }
-    .theme-toggle:focus-visible { outline: none; box-shadow: var(--wrld-focus-ring); }
+    .sections a:hover { color: var(--wrld-fg); box-shadow: inset 0 -2px 0 var(--wrld-accent-primary); }
+    .sections a:focus-visible { outline: 2px solid var(--wrld-accent-primary); outline-offset: -2px; }
+    main section[id] { scroll-margin-top: var(--header-h, 0px); }
 
     /* ---- Sections -------------------------------------------------- */
     section {
@@ -462,21 +405,6 @@
       margin: 0;
     }
 
-    /* ---- Footer --------------------------------------------------- */
-    footer {
-      padding: var(--wrld-space-12) 0;
-      color: var(--wrld-fg-subtle);
-      font-size: var(--wrld-fs-body-sm);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: var(--wrld-space-4);
-    }
-    footer code {
-      font-family: var(--wrld-font-mono);
-      color: var(--wrld-fg-muted);
-    }
-
     /* ---- Small utilities ----------------------------------------- */
     .tag {
       display: inline-flex;
@@ -615,40 +543,19 @@
 
     /* ---- Responsive -------------------------------------------------
        This page previously had no media queries at all, so the header row
-       (brand + five nav links + theme toggle) never wrapped and forced the
+       (brand + five links + a theme button) never wrapped and forced the
        whole document to 865px wide — every narrow viewport scrolled
        sideways. The rules below keep the page body at viewport width at all
        sizes; wide content scrolls inside its own container instead.
        ---------------------------------------------------------------- */
 
     /* Nothing may push the document wider than the viewport. */
-    html, body { max-width: 100%; overflow-x: hidden; }
+    html, body { max-width: 100%; }
+    /* On both: an overflow on one of them alone belongs to the window, and phones still lay the page out as wide as what sticks out. */
+    html, body { overflow-x: clip; }
     img, svg, canvas { max-width: 100%; }
 
     @media (max-width: 900px) {
-      header.top .inner {
-        flex-wrap: wrap;
-        gap: var(--wrld-space-3);
-        padding: var(--wrld-space-3) var(--wrld-space-4);
-      }
-      /* This padding existed only to fake optical spacing against the nav;
-         once the nav wraps to its own row it just overflows the brand. */
-      header.top .brand .lockup-text { padding-right: 0; }
-
-      /* The nav becomes its own scroll region on its own row, rather than
-         stretching the page. Scrollbar hidden — the row is clearly clipped. */
-      header.top nav {
-        order: 3;
-        width: 100%;
-        gap: var(--wrld-space-5);
-        overflow-x: auto;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
-        padding-bottom: 2px;
-      }
-      header.top nav::-webkit-scrollbar { display: none; }
-      header.top nav a { white-space: nowrap; flex: 0 0 auto; }
-
       .shell { padding: var(--wrld-space-8) var(--wrld-space-5); }
       section { padding: var(--wrld-space-10) 0; }
     }
@@ -656,12 +563,9 @@
     @media (max-width: 560px) {
       .shell { padding: var(--wrld-space-6) var(--wrld-space-4); }
       section { padding: var(--wrld-space-8) 0; }
-      header.top .brand .wordmark { font-size: 16px; }
-      header.top nav { gap: var(--wrld-space-4); }
-      header.top nav a { font-size: 11px; letter-spacing: 0.14em; }
     }
 
-    /* Reduced motion: the nav underline sweep and toggle transitions are
+    /* Reduced motion: the underlines and other transitions are
        decorative. Honour the OS preference. */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -673,34 +577,24 @@
   </style>
 </head>
 <body>
-  <header class="top">
-    <div class="inner">
-      <a class="brand" href="#top" aria-label="WRLD Design System home">
-        <img class="mark" src="../assets/logos/wrld-mark-black.png" alt="WRLD" />
-        <span class="lockup-text">
-          <span class="wordmark">WRLD</span>
-          <span class="sub">DESIGN SYSTEM</span>
-        </span>
-      </a>
-      <nav>
-        <a href="#colors">Colors</a>
-        <a href="#type">Typography</a>
-        <a href="#logos">Logos</a>
-        <a href="#spacing">Spacing</a>
-        <a href="#components">Components</a>
-      </nav>
-      <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
-        <span id="themeIcon" aria-hidden="true">◐</span>
-        <span id="themeLabel">Dark</span>
-      </button>
-    </div>
-  </header>
+  <!--SITE_HEADER-->
+  <!-- The section links stay in view as far as the end of this wrapper, so they are gone by the footer. -->
+  <div class="page">
+  <nav class="sections" aria-label="Sections of the styleguide">
+    <ul>
+      <li><a href="#colors">Colors</a></li>
+      <li><a href="#type">Typography</a></li>
+      <li><a href="#logos">Logos</a></li>
+      <li><a href="#spacing">Spacing</a></li>
+      <li><a href="#components">Components</a></li>
+    </ul>
+  </nav>
 
   <!-- Mark ships as authentic raster PNGs in ../assets/logos/ (the parametric SVG set is retired).
        The lockup pattern (mark + Montserrat WRLD + right-aligned uppercase sub-label) is
        reproduced directly in markup; no inline SVG symbol needed. -->
 
-  <main class="shell" id="top">
+  <main class="shell" id="main">
 
     <!-- ====== HERO ====== -->
     <section class="hero">
@@ -958,15 +852,11 @@
         </div>
       </div>
     </section>
-
-    <!-- ====== FOOTER ====== -->
-    <footer>
-      <div>
-        <strong>WRLD Design System</strong> · v0.1.0 · <code>github.com/WRLDInc/DesignSystem</code>
-      </div>
-      <div>© WRLD Inc. · Dallas, TX · <code>helpdesk@wrld.tech</code> | <code>469.299.9598</code></div>
-    </footer>
   </main>
+  </div>
+
+  <!--SITE_FOOTER-->
+  <!--SITE_SEARCH-->
 
   <!-- ============ Use modal ================================================
        One shared dialog. Content is swapped per section from USE_PROMPTS
@@ -993,23 +883,6 @@
   </div>
 
   <script>
-    // ---------- Theme toggle ----------
-    const root = document.documentElement;
-    const toggle = document.getElementById('themeToggle');
-    const icon = document.getElementById('themeIcon');
-    const label = document.getElementById('themeLabel');
-
-    function setTheme(mode) {
-      root.setAttribute('data-theme', mode);
-      icon.textContent = mode === 'dark' ? '●' : '◐';
-      label.textContent = mode === 'dark' ? 'Light' : 'Dark';
-      try { window.__wrldTheme = mode; } catch(e) {}
-    }
-    toggle.addEventListener('click', () => {
-      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      setTheme(next);
-    });
-
     // ---------- Swatches ----------
     const mono = [
       ['mono-0','#ffffff'], ['mono-50','#fafafa'], ['mono-100','#f4f4f5'],
@@ -1274,7 +1147,8 @@
       closeBtn.addEventListener('click', closeUseModal);
       overlay.addEventListener('click', function (e) { if (e.target === overlay) closeUseModal(); });
       document.addEventListener('keydown', function (e) {
-        if (overlay.hidden) return;
+        // Search opens over this dialog, and then the keys are its own.
+        if (overlay.hidden || document.querySelector('dialog[open]')) return;
         if (e.key === 'Escape') { closeUseModal(); return; }
         // Trap Tab inside the dialog — otherwise it leaks focus onto the
         // (visually obscured but still interactive) page behind the overlay.
@@ -1324,16 +1198,12 @@
     ];
 
     function StyleguideTweaks() {
-      const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+      // Start from the theme the page already has: the visitor's own pick, or their system's.
+      const [t, setTweak] = useTweaks({ ...TWEAK_DEFAULTS, theme: document.documentElement.getAttribute('data-theme') || TWEAK_DEFAULTS.theme });
 
       // Drive the actual styleguide via DOM/CSS-var side effects.
       React.useEffect(() => {
         document.documentElement.setAttribute('data-theme', t.theme);
-        // Keep the existing toggle button in sync.
-        const icon = document.getElementById('themeIcon');
-        const label = document.getElementById('themeLabel');
-        if (icon)  icon.textContent  = t.theme === 'dark' ? '●' : '◐';
-        if (label) label.textContent = t.theme === 'dark' ? 'Light' : 'Dark';
       }, [t.theme]);
 
       React.useEffect(() => {
@@ -1349,14 +1219,12 @@
       React.useEffect(() => {
         const pad = { compact: '6px 12px', regular: '10px 16px', comfy: '14px 20px' }[t.density];
         document.documentElement.style.setProperty('--wrld-density-pad', pad);
-        document.querySelectorAll('.btn').forEach(b => { b.style.padding = pad; });
+        // The page's samples only. The site's menu (.k27) has a button of its own.
+        document.querySelectorAll('.btn').forEach(b => { if (!b.closest('.k27')) b.style.padding = pad; });
       }, [t.density]);
 
       React.useEffect(() => {
-        // Update header sub-label + the sub-brand pattern card live.
-        document.querySelectorAll('header.top .brand .sub').forEach(el => {
-          el.textContent = t.subBrand;
-        });
+        // Update the sub-brand pattern card live.
         const host = document.getElementById('sub-host');
         if (host) host.textContent = t.subBrand;
       }, [t.subBrand]);
@@ -1366,7 +1234,7 @@
         if (hero) hero.style.setProperty('--hero-glow-disabled', t.showHeroGlow ? '0' : '1');
       }, [t.showHeroGlow]);
 
-      // Sync FROM the legacy theme toggle button TO our tweak state.
+      // Sync FROM the site menu's theme button TO our tweak state.
       React.useEffect(() => {
         const obs = new MutationObserver(() => {
           const m = document.documentElement.getAttribute('data-theme');

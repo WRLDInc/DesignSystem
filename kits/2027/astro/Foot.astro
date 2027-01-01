@@ -1,0 +1,10 @@
+---
+// The footer. Its links and markup are in ../footer.mjs, the same on every WRLD site.
+// Contact lines go in the default slot, the legal line in the `end` slot.
+import { footer } from '../footer.mjs';
+
+type Props = Omit<Parameters<typeof footer>[0], 'contact' | 'end'>;
+const html = footer({ ...Astro.props, contact: await Astro.slots.render('default'), end: await Astro.slots.render('end') });
+---
+
+<Fragment set:html={html} />

@@ -1,0 +1,21 @@
+<dialog id="aiDialog" class="ai-dialog" aria-labelledby="aiTitle" data-endpoint="https://search.wrld.ai" data-script="https://search.wrld.ai/assets/v0.0.40/search-snippet.es.js">
+  <div class="ai-head">
+    <div><div class="eb">Search · Discover · Ask</div><h2 id="aiTitle">WRLD.AI</h2></div>
+    <div class="ai-ctl">
+      <button type="button" class="ai-ib" id="aiExpand" aria-label="Expand WRLD.AI" aria-pressed="false" title="Expand WRLD.AI"><svg class="la max" viewBox="0 0 24 24" aria-hidden="true"><g class="la-maximize"><path class="la-corner-tl" d="M8 3H5a2 2 0 0 0-2 2v3"/><path class="la-corner-tr" d="M21 8V5a2 2 0 0 0-2-2h-3"/><path class="la-corner-bl" d="M3 16v3a2 2 0 0 0 2 2h3"/><path class="la-corner-br" d="M16 21h3a2 2 0 0 0 2-2v-3"/></g></svg><svg class="la min" viewBox="0 0 24 24" aria-hidden="true"><g class="la-minimize"><path class="la-corner-tl" d="M8 3v3a2 2 0 0 1-2 2H3"/><path class="la-corner-tr" d="M21 8h-3a2 2 0 0 1-2-2V3"/><path class="la-corner-bl" d="M3 16h3a2 2 0 0 1 2 2v3"/><path class="la-corner-br" d="M16 21v-3a2 2 0 0 1 2-2h3"/></g></svg></button>
+      <button type="button" class="ai-ib" id="aiClose" aria-label="Close WRLD.AI search" autofocus><svg class="la" viewBox="0 0 24 24" aria-hidden="true"><g class="la-x"><path class="la-x-a" pathLength="1" d="M18 6 6 18"/><path class="la-x-b" pathLength="1" d="m6 6 12 12"/></g></svg></button>
+    </div>
+  </div>
+  <div class="ai-tabs" role="tablist" aria-label="WRLD.AI mode">
+    <button type="button" role="tab" id="aiSearchTab" aria-controls="aiSearchPanel" aria-selected="true"><i><svg class="la" viewBox="0 0 24 24" aria-hidden="true"><g class="la-search"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></g></svg></i><span>Search</span></button>
+    <button type="button" role="tab" id="aiChatTab" aria-controls="aiChatPanel" aria-selected="false" tabindex="-1"><i><svg class="la" viewBox="0 0 24 24" aria-hidden="true"><g class="la-message-square-plus"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/><path class="la-plus-v" pathLength="1" d="M12 8v6"/><path class="la-plus-h" pathLength="1" d="M9 11h6"/></g></svg></i><span>Ask WRLD.AI</span></button>
+  </div>
+  <div class="ai-notice" role="status" aria-live="polite"><span id="aiStatus">Loading WRLD.AI…</span><button type="button" id="aiRetry" hidden>Try again</button><a href="https://wrld.tech/contact" id="aiContact" hidden>Talk to WRLD</a></div>
+  <section id="aiSearchPanel" class="ai-panel" role="tabpanel" aria-labelledby="aiSearchTab">
+    <search-bar-snippet placeholder="Search WRLD services, guides and the design system…" max-results="10" max-render-results="10" debounce-ms="450" show-url="true" disable-analytics="true" hidden></search-bar-snippet>
+  </section>
+  <section id="aiChatPanel" class="ai-panel" role="tabpanel" aria-labelledby="aiChatTab" hidden>
+    <chat-page-snippet placeholder="What would you like to know?" hidden></chat-page-snippet>
+  </section>
+  <footer class="ai-foot"><span>Answers from WRLD content. Check sources before acting.</span><span><kbd>Esc</kbd> to close</span></footer>
+</dialog>

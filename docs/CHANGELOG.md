@@ -4,6 +4,24 @@ All notable changes to the WRLD Design System are documented here. This project 
 
 ## [Unreleased]
 
+### Changed
+
+- **Icons move again.** The 2027 kit's icons are the animated set from lucide-animated, shapes and motion, in place of
+  still Lucide outlines. `kits/2027/icons.css` is new and goes on every page that shows a kit icon; the Astro `Icon` takes
+  a `class`. The menu, the search dialog, the homepage and the swipe deck here use them (`docs/KIT_2027.md`, "Icons").
+- **Nothing behind the notch on `/system/`.** On a phone the filter field used to stay under the menu as a second bar. It
+  now scrolls away with the page.
+- **The swipe deck has the site's menu and footer.** `/tinder/` had a header, a theme button and a footer of its own. It now
+  takes the shared ones from `partials/`, like `/system/` and `/styleguide/`, with site search and the theme button in the
+  menu. Swipe, Library and Taste sit in a row under it. Arrow keys no longer answer a card while the search dialog is open.
+- **One phone menu everywhere.** The menu that opens on a phone was 40px narrower on pages that load `kit.css` than on the
+  rest; it is now the same width on all of them. Its button says "Talk to us", like the one in the bar, and the styleguide's
+  density setting no longer resizes that button.
+- **Brand casing and entity map.** Every brand descriptor is now capitalized in displayed text (`WRLD.Tech`, `WRLD.Host`,
+  `WRLD.Design`); URLs, email addresses, DNS records, package names and code stay lowercase. The entity map gains WRLD.Tel
+  and WRLD.Dev, the VoIP front door moves to WRLD.Tel, and WRLD.Systems is gone. The EIN and DUNS are out of `README.md` and
+  `brand/CLAUDE.md`. Matches Craft Brand Guide v2.3 (#2).
+
 ### Added
 
 - **A WRLD theme for the Trafft booking site** (`integrations/trafft/`) — `custom.css` and `custom.js` for the
@@ -13,6 +31,45 @@ All notable changes to the WRLD Design System are documented here. This project 
   dark. The README documents the cascade strategy (Trafft loads custom CSS first), the admin settings it makes
   inert, recommended sentence-case labels, and a post-install checklist. calendar.wrld.tech is added to
   `docs/CONSUMERS.md`.
+
+- **Design swipe deck at wrld.design/tinder.** One design at a time, yes or no, by drag, arrow keys or buttons, with
+  undo and optional reasons (layout, motion, color, type, texture, density). A Library tab lists everything with a
+  yes; a Taste tab shows yes rates by category and trait and what the votes lean toward and away from, also served
+  as JSON at `/tinder/api/taste` for agents. Anyone can look through the deck; saving an answer takes a WRLD
+  sign-in through Cloudflare Access, so every answer belongs to a verified person and the page holds no password.
+  The deck is seeded with 249 public 21st.dev designs, each credited and linked to its source. The page
+  (`deploy/tinder/`) is static, `noindex`, on the system's tokens and fonts. Answers are kept by a second Worker
+  (`workers/tinder/`, D1) on the route `wrld.design/tinder/api/*`, so the site Worker stays assets-only; it is
+  deployed by hand and set up per `workers/tinder/README.md`. `scripts/build_site.mjs` learns that `/tinder/api/`
+  is served elsewhere. Votes inform; no token, logo or brand file changed.
+
+- **The 2027 kit.** `kits/2027/` holds the pieces behind the new `/2027` pages on wrld.tech, WRLD.one, wrld.design and
+  WRLD.AI: notched menu, pixel field, earth with a map key, headline sweep, client rows, a falling chevron as the
+  scroll cue, shiny button, ruled grid, turning blocks and a pinned directory. Plain CSS and JavaScript with Astro versions of the menu
+  and footer, on the system's tokens, type scale and 4px grid, with one pause switch for all motion. Usage, states and
+  accessibility notes are in `docs/KIT_2027.md`; the review that shaped it is in `docs/DESIGN_CRITIQUE_2027.md`. No
+  token, logo or brand file changed.
+
+- **One menu and one footer on every page.** `/system/` and `/styleguide/` now carry the same menu, footer and search as the
+  wrld.design homepage. The links live in `partials/`, and `scripts/build_site.mjs` puts them on each page and marks the
+  current one. The preview filter on `/system/` moved to the top of its side list and stays in view on phones; the
+  styleguide's section links are a row under the menu. The light or dark choice carries across all three pages. In the
+  kit, `chrome.css` holds the menu and footer alone for a site's inner pages, and the Astro menu takes `path`, `place`
+  and per-link `attrs` and `acts` (`docs/KIT_2027.md`, "On every page of a site"). The phone menu is a navigation landmark,
+  holds the page still on any site, and reuses the icons the panels draw. Keyboard focus is visible on its Menu
+  button and on the buttons inside it.
+
+- **One footer for every WRLD site.** `kits/2027/footer.mjs` holds the four lists all sites show, the profile buttons and the
+  markup. The Astro `Foot` prints it, and `scripts/build_site.mjs` prints it here with what `partials/footer.mjs` adds. Each
+  site brings its line, contact details, a row of its own pages and its legal line. `js/foot.js` writes the live state beside
+  "System status". `Foot` takes `site`, `sub`, `line` and `here` instead of `data` (`docs/KIT_2027.md`, "One footer for
+  every site").
+
+- **A new wrld.design homepage.** Built from the 2027 kit, it replaces the previous page after a review at `/2027`,
+  which now redirects to `/`. The page is `deploy/index.html` with its own files in `deploy/home/`. It adds a canonical
+  link, structured data and a share image, and keeps the preview card list, the company links and the WRLD.AI search
+  dialog, opened from the menu or with ⌘K. The site now serves `fonts/woff2/` and `kits/2027/`. Search works
+  since `wrld.design` became an allowed site on the search service (`docs/AI_SEARCH_AGENTS.md`, 3.3).
 - **Deployment requirements and baseline log.** `docs/DEPLOYMENT_REQUIREMENTS.md` sets what every public WRLD site
   ships with. R1 is the HubSpot embed code (portal `4824142`), verbatim, once in the shared layout, with rules for
   Astro (`is:inline`), client-side routing, preview gates, CSP hosts and consent. The same file logs each site's
@@ -35,6 +92,9 @@ All notable changes to the WRLD Design System are documented here. This project 
   `docs/QUOTE_DESIGN.md` §2.2. `assets/logos/wrld-mark-black.svg` (the official vector starburst) joins the logo set.
 
 ### Fixed
+
+- **The 2027 menu follows the window.** An open menu panel is measured again when the window is resized, so text that
+  wraps differently no longer leaves it cut off or with a gap (`kits/2027/js/nav.js`).
 
 - **Paper pinned light.** `.wq-sheet` and `.wq-doc` pin the semantic tokens to their light values so a dark page or
   the Design System artifact's dark frame no longer tints quote text near-white on white paper.

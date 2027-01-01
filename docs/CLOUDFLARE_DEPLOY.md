@@ -454,6 +454,20 @@ would make the behaviour drift with the build image.
   `override_existing_dns_record` when stdout is not a TTY, and Workers Builds
   is never a TTY. A second Worker declaring this domain would silently steal
   it and overwrite conflicting DNS.
+- **A route is not a domain.** `workers/tinder/` (the vote API behind
+  `/tinder`) is a second Worker, attached by a `routes` pattern on
+  `wrld.design/tinder/api/*` with `zone_name` and never `custom_domain`. A
+  route does not claim the hostname or touch DNS; it only runs for matching
+  paths, ahead of the Custom Domain Worker. It is deployed by hand with
+  `npm run tinder:deploy`, not by Workers Builds. Setup is in
+  [`workers/tinder/README.md`](../workers/tinder/README.md).
+- **Voting on the swipe deck is gated by Cloudflare Access, by path.** Two
+  self-hosted Access applications sit on `wrld.design/tinder/api/my` and
+  `wrld.design/tinder/api/admin`. They cover only those paths: the rest of
+  wrld.design, including the swipe page and its public reads, has no Access
+  in front of it. Who may vote is changed in the applications' policies, not
+  in this repo. Do not widen either application's path to `wrld.design` or
+  `wrld.design/tinder`: that would put a sign-in in front of the public site.
 - **A failed route is not a failed upload.** Wrangler uploads the script
   *before* attaching triggers. If the domain binding fails, you get a live
   but unrouted Worker and a red build ending in *"Successful trigger changes

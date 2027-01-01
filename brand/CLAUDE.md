@@ -2,7 +2,7 @@
 
 > **Read me first.** This is the authoritative brief for any Claude-assisted design or content work for WRLD. Load this file at the start of a session before you produce anything. For sub-brand work, also load the relevant `brand/wrld-<brand>.md`.
 
-**Version:** 0.1.0 · 2026-04-18
+**Version:** 0.2.0 · 2026-12-27
 **Owner:** Ridgeway Lawrence — Lead Dev & Design | Founder
 **Canonical:** github.com/WRLDInc/DesignSystem/brand/CLAUDE.md
 
@@ -14,22 +14,24 @@
 |---|---|---|
 | **WRLD Inc.** | Legal entity | Contracts, MSAs, SOWs, compliance docs, formal legal contexts |
 | **WRLD Tech Co.** | DBA / operating brand | Proposals, invoices, client-facing business comms, website hero |
-| **wrld.tech** | Flagship property | Primary website, consultancy, cross-service marketing |
-| **wrld.host** | Hosting platform | cPanel/WHM hosting, domains, SSL, VoIP, dedicated servers |
-| **wrld.design** | Design services | Web design and dev proposals, brand work, creative decks |
-| **wrld.one** | Unified platform (emerging) | Reserved — confirm scope before producing externally |
+| **WRLD.Tech** | Flagship property | Primary website, consultancy, cross-service marketing |
+| **WRLD.Host** | Hosting platform | cPanel/WHM hosting, domains, SSL, dedicated servers; billing and provisioning for WRLD.Tel |
+| **WRLD.Design** | Design services | Web design and dev proposals, brand work, creative decks |
+| **WRLD.One** | Unified platform (emerging) | Reserved — confirm scope before producing externally |
 | **WRLD.AI** | AI assistant product | Business AI, Copilot agents, automation, Power Platform work |
 | **WRLD.Services** | MSP / managed IT | IT management, network security, cloud, data backup |
 | **WRLD.Support** | 24/7 support | Technical support, troubleshooting, SLA-backed response |
 | **WRLD.Press** | WordPress premium | WP plugins, premium hosting for WP clients |
-| **WRLD.Systems MSP** | Ops-facing | Internal MSP operations, IT ops contacts |
+| **WRLD.Tel** | UCaaS / VoIP front door | VoIP lead gen and platform logins. Commercial plumbing runs through WRLD.Host |
+| **WRLD.Dev** | Preview / staging | Working build of the WRLD.Tech homepage. Internal reference only, never linked client-facing |
 
-**Identifiers:** EIN 84-5122446 · DUNS 03-999-5454 · HQ 4707 Algiers St. Ste 101, Dallas TX 75207
+**HQ:** 4707 Algiers St. Ste 101, Dallas TX 75207
 
 **Naming rules:**
 - Brand capitalization is always **WRLD** (uppercase) in running text. Never "Wrld" or "wrld".
-- Domain-style lowercase (`wrld.tech`, `wrld.host`) when literally referring to the URL or property.
-- `WRLD.AI`, `WRLD.Services`, `WRLD.Support`, `WRLD.Press` — capital WRLD with a dot-prefixed descriptor for service brands.
+- The descriptor is always capitalized in displayed text, for every brand: `WRLD.Tech`, `WRLD.Host`, `WRLD.One`, `WRLD.Design`, `WRLD.Dev`, `WRLD.AI`, `WRLD.Services`, `WRLD.Support`, `WRLD.Press`, `WRLD.Tel`. Always keep the dot.
+- Machine-readable strings stay lowercase: URLs, `href` values, email addresses, DNS records, package names and code.
+- WRLD.Systems is not a current brand. Managed IT is WRLD.Services; help desk is WRLD.Support.
 
 ---
 
@@ -207,7 +209,7 @@ under `fonts/`, so third-party fallbacks added supply-chain surface and renderin
 
 ## 7. Open questions (carry forward)
 
-1. **wrld.one positioning.** Confirm intended scope before public-facing work.
+1. **WRLD.One positioning.** Confirm intended scope before public-facing work.
 2. **WRLD.AI approved claims.** What specific AI capabilities can be promised? Err conservative until resolved.
 3. **LadderStone relationship.** Client, subsidiary, or partner? Confirm before cross-referencing.
 4. **Baseline.is guide alignment.** When the Baseline.is brand guide is re-crawled, reconcile any deltas here.
@@ -218,4 +220,5 @@ under `fonts/`, so third-party fallbacks added supply-chain surface and renderin
 
 | Date | Version | Change |
 |---|---|---|
+| 2026-12-27 | 0.2.0 | Capitalized descriptors for every brand in displayed text. Added WRLD.Tel and WRLD.Dev, moved the VoIP front door to WRLD.Tel, removed WRLD.Systems, and removed the EIN and DUNS. Matches Craft Brand Guide v2.3. |
 | 2026-04-18 | 0.1.0 | Initial Claude-ready brief — consolidates 2026-03-29 voice guide, project context, and logo attached by Ridgeway. |

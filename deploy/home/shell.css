@@ -1,0 +1,7 @@
+/* The menu and footer on the reference pages (/system/, /styleguide/, /tinder/). Their look is /kits/2027/chrome.css; the home page
+   loads kit.css, which has the same rules. */
+:root { --wrld-mark: url(/assets/logos/wrld-mark-black.svg); --header-h: 68px }
+@media (max-width: 1079px) { :root { --header-h: 60px } }
+/* The wrapper has no box, so the menu can stay in view for the whole page and not just for its own height. */
+.k27.site-top { display: contents }
+.k27.k27 .nb { white-space: nowrap }
