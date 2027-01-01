@@ -24,6 +24,14 @@ All notable changes to the WRLD Design System are documented here. This project 
 
 ### Added
 
+- **A WRLD theme for the Trafft booking site** (`integrations/trafft/`) — `custom.css` and `custom.js` for the
+  Custom Code fields behind <https://calendar.wrld.tech>. The theme re-points Trafft's palette, font and Element Plus
+  variables at the WRLD tokens. It restyles the header as the wrld.design pill, the buttons after
+  `ui_kits/wrld-tech/Button.jsx`, and the cards, badges, calendar, time slots, forms, dialogs and footer, in light and
+  dark. The README documents the cascade strategy (Trafft loads custom CSS first), the admin settings it makes
+  inert, recommended sentence-case labels, and a post-install checklist. calendar.wrld.tech is added to
+  `docs/CONSUMERS.md`.
+
 - **Design swipe deck at wrld.design/tinder.** One design at a time, yes or no, by drag, arrow keys or buttons, with
   undo and optional reasons (layout, motion, color, type, texture, density). A Library tab lists everything with a
   yes; a Taste tab shows yes rates by category and trait and what the votes lean toward and away from, also served
@@ -62,7 +70,6 @@ All notable changes to the WRLD Design System are documented here. This project 
   link, structured data and a share image, and keeps the preview card list, the company links and the WRLD.AI search
   dialog, opened from the menu or with ⌘K. The site now serves `fonts/woff2/` and `kits/2027/`. Search works
   since `wrld.design` became an allowed site on the search service (`docs/AI_SEARCH_AGENTS.md`, 3.3).
-
 - **Deployment requirements and baseline log.** `docs/DEPLOYMENT_REQUIREMENTS.md` sets what every public WRLD site
   ships with. R1 is the HubSpot embed code (portal `4824142`), verbatim, once in the shared layout, with rules for
   Astro (`is:inline`), client-side routing, preview gates, CSP hosts and consent. The same file logs each site's
